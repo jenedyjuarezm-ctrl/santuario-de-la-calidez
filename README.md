@@ -1,97 +1,105 @@
 # Santuario de la Calidez 🌸
 
-Un santuario virtual de **introspección bíblica**: una experiencia
-interactiva y sensorial para contemplar versículos despacio y sentir en el
-alma la calidez de Dios. La estética anime japonesa y la música son el
-marco; el corazón de cada estación es un versículo. Inspirado también en
-el respeto japonés por todo lo que existe: el vacío que respira (*ma*), la
-belleza de lo imperfecto (*wabi-sabi*) y la ternura por lo que pasa
-(*mono no aware*).
+Una **habitación cálida que respira**: introspección bíblica sensorial cuya
+misión es que una persona llegue —tal vez sin sensibilidad, tal vez
+cansada, tal vez escéptica— y **sienta algo antes de entenderlo**. No es
+una página con contenido religioso: es un umbral de luz, sonido, ritmo y
+cuerpo. Sin menús, sin grids, sin «bienvenido a»: se entra en penumbra y
+la habitación envuelve en capas lentas.
 
-Introspección, no sermón: sin predicación agresiva ni promesas de
-resultados. Cada estación sigue el mismo método guiado y táctil, en un
-minuto o quedándose más: **Leer** el versículo frase a frase tocando →
-**Respirar** con una frase al inhalar y otra al exhalar → **Pregunta al
-alma**, con respuesta privada opcional → **Oración** breve sugerida o
-silencio.
+Publicado en https://jenedyjuarezm-ctrl.github.io/santuario-de-la-calidez/
 
-Los versículos son de la **Reina-Valera 1909 (dominio público)**,
-verificados contra la edición RVR1909, con solo las tildes arcaicas
-modernizadas (á→a, fué→fue). La colección curada tiene 15 versículos
-sobre quietud, descanso, paz, gratitud, presencia y cuidado de la
-creación, cada uno con tema, pregunta de introspección y oración breve.
+## Cómo se siente, minuto a minuto
 
-## El recorrido (7 estaciones)
+- **Segundos 0–10, el umbral.** Pantalla casi negra, una frase en serif:
+  «Respira una vez antes de entrar.» Un único botón, «Encender la luz».
+  Al pulsarlo, la escena aparece en 3–4 segundos y solo entonces nace el
+  sonido. Después, un círculo respira contigo (4 s inhala, 4 s exhala,
+  tres ciclos, sin botón de saltar; «Salir» siempre visible).
+- **La palabra de hoy.** Versículo elegido según la **hora real**
+  (mañana/tarde/noche) y la estación del año; al volver otro día es otro.
+  Si ya estuviste, la habitación saluda: «Volviste. La luz te estaba
+  esperando.» y la luz tarda un segundo más en encenderse. Tres puertas
+  serenas según cómo llegas: cansada, inquieta, agradecida.
+- **Ritmo litúrgico.** Una sola cosa a la vez, con 2 segundos de vacío
+  entre apariciones. El versículo se escribe letra a letra (55–70 ms,
+  pausas en comas y puntos), como a mano. En cada estación: leer →
+  respirar con la frase → pregunta al alma → oración o silencio.
+- **El sello.** Al final de cada estación puedes presionar un círculo que
+  se hunde con un sonido grave y breve. Sin recompensa, sin puntos, sin
+  insignia: solo el gesto.
 
-1. **Umbral** — **versículo de hoy** (determinista por fecha, con «Otro
-   versículo» y guardar favorito), Salmo 46:10 como versículo de la
-   estación, y **tres puertas** según cómo llega cada persona, cada una
-   con su versículo: cansada → Mateo 11:28, inquieta → Filipenses 4:6-7,
-   agradecida → Salmo 103:1-2. Entrada con música generada solo si la
-   persona la invita.
-2. **Respiración** — Génesis 2:7: el soplo de vida. Un círculo de luz guía
-   el ritmo (3–4, 4–4–6 o 5–5–8), o se respira manteniendo el dedo.
-3. **Estanque** — Salmo 23:2-3: aguas de reposo. Tocar el agua crea ondas
-   que se aquietan solas y los koi dibujados se acercan a la mano.
-4. **Jardín de las estaciones** — Eclesiastés 3:1: cada cosa tiene su
-   tiempo. Pétalos, luciérnagas, hojas o nieve según la fecha real, con un
-   haiku original que acompaña al versículo.
-5. **Faroles de oración** — Salmo 27:1: Dios es mi luz. Escribir una
-   oración o gratitud, elegir el versículo que la acompaña y encender un
-   farol que flota. Viven **solo en el dispositivo** (`localStorage`);
-   nada se envía a ningún servidor. Con «Regalar este farol» el texto y su
-   versículo viajan dentro del enlace compartido (`#regalo=…`, sin
-   servidor) y quien lo abre lo recibe encendido en el umbral, con su
-   versículo y opción de guardarlo en su propio cielo.
-6. **Sala del silencio** — Mateo 11:28: descanso. Temporizador de 1, 3 o 5
-   minutos con una vela que respira; salir cuando se quiera, sin castigo.
-7. **Cierre** — Números 6:24-26: la bendición. **Diario del alma** con las
-   respuestas de introspección y los versículos favoritos (ver y borrar,
-   solo en el dispositivo) y tarjeta descargable/compartible con el
-   versículo de hoy o el favorito; el farol solo se incluye si la persona
-   marca la casilla.
+## Las siete estaciones
 
-## Cómo abrirlo
+1. **El Umbral** — entrada, respiración y la palabra de hoy (Salmo 46:10).
+2. **La Luz** — salmo de la mañana, luz dorada (Salmo 143:8).
+3. **El Agua** — Juan 4:14 y un estanque táctil cuyas ondas se disuelven
+   en 6 segundos.
+4. **El Fuego** — salmo de la noche (Salmo 4:8), brasas, chimenea lejana
+   y los **faroles de oración**: encender, y **regalar por enlace** con su
+   versículo, sin servidor.
+5. **El Silencio** — 60 segundos sin texto, solo el círculo y el sonido;
+   salir cuando se quiera (Mateo 11:28 al volver la palabra).
+6. **La Palabra** — versículo y reflexión escrita opcional en el **diario
+   del alma**, privado y borrable; la tinta se seca despacio.
+7. **El Sello** — bendición (Números 6:24-26), tarjeta de hoy y una salida
+   que dice «vuelve cuando quieras», con frases rotativas.
 
-Es un sitio estático sin dependencias. Las ilustraciones anime de
-`assets/` fueron generadas para este proyecto (torii al amanecer, estanque
-con koi, jardín de invierno y faroles de noche), con versiones reducidas
-`-movil.webp` para pantallas pequeñas y carga diferida fuera del umbral.
-La **música se genera en el navegador** con WebAudio tras un gesto de la
-persona: koto por Karplus-Strong, flauta tipo shakuhachi, campana de
-templo, agua/viento y reverberación por convolución, en escala
-miyako-bushi, con intensidad silencio / suave / inmersivo. Sin archivos
-de audio y sin sonido automático. Abre `index.html` en el navegador o sirve la carpeta:
+Navegación mínima: botón sereno «seguir» y nombres pequeños de estación.
+Transiciones con fade cruzado de 2–3 segundos, nunca cortes.
+
+## Capas sensoriales
+
+- **Luz viva:** dos focos radiales cálidos que respiran en ciclos de
+  26 y 32 segundos; la temperatura de color cambia con la hora real
+  (amanecer dorado, tarde suave, noche profunda).
+- **Grano analógico:** ruido SVG con `mix-blend-mode: overlay` a 0.04.
+- **Audio sin archivos (Web Audio):** pad senoidal desafinado
+  (110 / 110.6 / 165 Hz) con paso bajo, ruido marrón a 400 Hz como aire
+  de habitación, master ≈ 0.04, botón de silencio siempre visible. El
+  koto en escala miyako-bushi queda como susurro ocasional; en El Fuego
+  se suma una chimenea lejana. Susurro de papel al cambiar de estación,
+  golpe grave del sello, campana suave. Nada suena sin un gesto.
+- **Vela virtual:** punto de luz con halo que sigue cursor o dedo con
+  inercia (lerp). Selección de texto ámbar translúcido.
+- **Brasas:** canvas, máximo 25, subida muy lenta, pausa sin foco.
+- **Ilustraciones anime** (`assets/`, generadas para el proyecto): se
+  intuyen muy atenuadas bajo la penumbra; la habitación manda.
+- **Modo reflexión** (columna de 480 px, luz al 60 %, sonido casi en
+  silencio), **modo solo versículo** a pantalla completa y **pausa
+  sagrada** tras 90 segundos de inactividad: un versículo centrado y
+  «Sigo aquí». Háptico sutil (`vibrate([15])`) en umbral y sello.
+
+## Seguridad emocional y accesibilidad
+
+Sin cronómetros que evalúen, sin puntuaciones, sin «has fallado». «Salir»
+siempre visible y discreto. `prefers-reduced-motion`: sin partículas ni
+vela, transiciones de 0.5 s, igual de cálido. Contraste AA en los textos
+(secundario aclarado a `#cbb99e` sobre el fondo oscuro). Sin cookies, sin
+analytics, sin rastreo: faroles, diario, favoritos, sellos y última visita
+viven solo en `localStorage` del dispositivo. El farol regalado viaja
+dentro del enlace solo si la persona lo comparte.
+
+## Versículos
+
+**Reina-Valera 1909 (dominio público)**, verificados contra la edición
+RVR1909, con solo tildes arcaicas modernizadas (á→a, fué→fue). Colección
+de 19 versículos sobre quietud, mañana, agua viva, noche, descanso, paz,
+gratitud y bendición, cada uno con pregunta de introspección, frases para
+respirar y oración breve.
+
+## Estructura
+
+El brief pedía un solo HTML autocontenido; se mantiene la estructura
+multifile del repositorio ya publicado (`index.html`, `style.css`,
+`app.js`, `santuario.js`, `assets/`), que es equivalente en espíritu:
+sin dependencias salvo Google Fonts (Cormorant Garamond y Manrope, con
+fallback a serif/sans del sistema si no cargan). Todo lo demás —audio,
+partículas, texturas, estado— se genera en el propio sitio. El código
+está comentado en español. La lógica pura vive en `santuario.js`.
 
 ```bash
-python3 -m http.server 8000
-# http://localhost:8000
-```
-
-## Publicarlo en GitHub Pages (cuando se decida)
-
-1. Crear un repositorio (p. ej. `santuario-de-la-calidez`) y subir estos archivos.
-2. En *Settings → Pages*, publicar desde la rama `main`, carpeta raíz.
-3. El sitio quedará en `https://<usuario>.github.io/<repo>/`.
-
-## Privacidad y accesibilidad
-
-- Sin cuentas, sin analítica, sin red: faroles, favoritos y diario del alma
-  nunca salen del dispositivo, salvo el farol que la persona decide regalar,
-  cuyo texto y versículo viajan en el propio enlace.
-- El sonido nunca suena solo: nace de un gesto y tiene control visible.
-- Respeta `prefers-reduced-motion` y ofrece modo tranquilo; todo funciona
-  sin sonido y sin movimiento. Móvil primero, objetivos táctiles ≥ 44 px.
-
-## Pruebas
-
-```bash
+python3 -m http.server 8000   # http://localhost:8000
 node --check app.js && node --check santuario.js
 node --test tests/*.test.js
 ```
-
-La lógica pura (colección de versículos, versículo del día determinista,
-versículo por estación y por puerta, cláusulas de lectura, favoritos y
-diario saneados, estación por fecha, ritmo de respiración, faroles
-saneados, tres puertas y escala musical) vive en `santuario.js` y está
-cubierta por `tests/santuario.test.js`.

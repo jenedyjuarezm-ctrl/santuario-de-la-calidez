@@ -56,12 +56,12 @@ test('faroles: texto recortado y máximo respetado', () => {
 
 test('tres puertas: destino, bienvenida y ruta sugerida', () => {
     assert.equal(S.puerta('cansada').destino, 'silencio');
-    assert.equal(S.puerta('inquieta').destino, 'respiracion');
-    assert.equal(S.puerta('agradecida').destino, 'faroles');
+    assert.equal(S.puerta('inquieta').destino, 'agua');
+    assert.equal(S.puerta('agradecida').destino, 'fuego');
     for (const clave of ['cansada', 'inquieta', 'agradecida']) {
         assert.ok(S.puerta(clave).bienvenida.length > 10);
         assert.equal(S.rutaPuerta(clave)[0], S.puerta(clave).destino);
-        assert.equal(S.rutaPuerta(clave).slice(-1)[0], 'cierre');
+        assert.equal(S.rutaPuerta(clave).slice(-1)[0], 'sello');
     }
     assert.equal(S.puerta('inventada'), null);
     assert.equal(S.rutaPuerta('inventada').length, 7);
@@ -159,4 +159,63 @@ test('farol de oración y regalo llevan su versículo', () => {
     assert.equal(S.decodificarRegalo(codigo).versiculoId, 'juan-14-27');
     const codigoMalo = S.codificarRegalo('Por ti', '', 'inventado');
     assert.equal(S.decodificarRegalo(codigoMalo).versiculoId, 'salmo-27-1');
+});
+
+test('momento del día y temperatura de la luz por hora real', () => {
+    assert.equal(S.momentoDelDia(new Date(2026, 11, 21, 7)), 'manana');
+    assert.equal(S.momentoDelDia(new Date(2026, 11, 21, 15)), 'tarde');
+    assert.equal(S.momentoDelDia(new Date(2026, 11, 21, 23)), 'noche');
+    assert.equal(S.momentoDelDia(new Date(2026, 11, 21, 3)), 'noche');
+    assert.equal(S.temperaturaLuz(new Date(2026, 11, 21, 7)).nombre, 'amanecer');
+    assert.equal(S.temperaturaLuz(new Date(2026, 11, 21, 18)).nombre, 'tarde');
+    assert.equal(S.temperaturaLuz(new Date(2026, 11, 21, 23)).nombre, 'noche');
+});
+
+test('versículo según hora y estación: determinista y cambia de día', () => {
+    const manana = new Date(2026, 11, 21, 8);
+    const noche = new Date(2026, 11, 21, 22);
+    assert.equal(S.versiculoSegunMomento(manana).id, S.versiculoSegunMomento(manana).id);
+    assert.equal(S.versiculoSegunMomento(manana).momento, 'manana');
+    assert.equal(S.versiculoSegunMomento(noche).momento, 'noche');
+    const otroDia = new Date(2026, 11, 22, 22);
+    const ids = new Set([noche, otroDia, new Date(2026, 11, 23, 22), new Date(2026, 11, 24, 22)]
+        .map((f) => S.versiculoSegunMomento(f).id));
+    assert.ok(ids.size >= 2, 'al volver otro día, otra palabra');
+    assert.notEqual(S.versiculoSegunMomento(noche, 1).id, S.versiculoSegunMomento(noche, 0).id);
+});
+
+test('saludo de regreso y frases de salida', () => {
+    const ahora = new Date(2026, 11, 21, 20);
+    assert.equal(S.saludoRegreso(null, ahora), null);
+    assert.equal(S.saludoRegreso('basura', ahora), null);
+    assert.equal(S.saludoRegreso(new Date(2026, 11, 21, 9).toISOString(), ahora), null);
+    assert.equal(S.saludoRegreso(new Date(2026, 11, 19, 9).toISOString(), ahora),
+        'Volviste. La luz te estaba esperando.');
+    assert.ok(S.FRASES_SALIDA.includes(S.fraseSalida(ahora)));
+    assert.equal(S.fraseSalida(ahora), S.fraseSalida(ahora));
+});
+
+test('las siete estaciones del rito y sus versículos', () => {
+    assert.deepEqual(S.ESTACIONES_RITO.map((e) => e.clave),
+        ['umbral', 'luz', 'agua', 'fuego', 'silencio', 'palabra', 'sello']);
+    assert.equal(S.versiculoEstacion('luz').id, 'salmo-143-8');
+    assert.equal(S.versiculoEstacion('agua').id, 'juan-4-14');
+    assert.equal(S.versiculoEstacion('fuego').id, 'salmo-4-8');
+    assert.equal(S.versiculoEstacion('palabra').id, 'eclesiastes-3-1');
+    assert.equal(S.versiculoEstacion('sello').id, 'numeros-6-24-26');
+    for (const e of S.ESTACIONES_RITO) assert.ok(S.versiculoPorId(e.versiculoId), e.clave);
+    assert.equal(S.puerta('cansada').destino, 'silencio');
+    assert.equal(S.puerta('inquieta').destino, 'agua');
+    assert.equal(S.puerta('agradecida').destino, 'fuego');
+});
+
+test('el sello es un gesto, sin recompensa ni puntos', () => {
+    let sellos = S.presionarSello([], 'luz');
+    assert.deepEqual(sellos, ['luz']);
+    sellos = S.presionarSello(sellos, 'luz'); // presionar otra vez no suma nada
+    assert.deepEqual(sellos, ['luz']);
+    sellos = S.presionarSello(sellos, 'inventada');
+    assert.deepEqual(sellos, ['luz']);
+    assert.deepEqual(S.sanearSellos(['agua', 'agua', 'basura', 7]), ['agua']);
+    assert.deepEqual(S.sanearSellos('basura'), []);
 });

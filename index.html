@@ -4,208 +4,192 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Santuario de la Calidez</title>
-<meta name="description" content="Un santuario virtual de introspección bíblica: versículos contemplados despacio entre jardines anime, agua, faroles de oración y silencio.">
+<meta name="description" content="Una habitación cálida que respira: introspección bíblica despacio, con luz, sonido y silencio.">
+<!-- Tipografía: Google Fonts si carga; si no, serif del sistema. Nada más externo. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script defer src="santuario.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
-<canvas id="particulas" aria-hidden="true"></canvas>
-<canvas id="estela" aria-hidden="true"></canvas>
+<!-- Capas de la habitación: ilustración intuida, focos de luz, grano, brasas, vela -->
+<div id="fondo-anime" aria-hidden="true"></div>
+<div class="foco foco-alto" aria-hidden="true"></div>
+<div class="foco foco-bajo" aria-hidden="true"></div>
+<svg id="grano" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <filter id="ruido"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter>
+  <rect width="100%" height="100%" filter="url(#ruido)"/>
+</svg>
+<canvas id="brasas" aria-hidden="true"></canvas>
+<div id="vela" aria-hidden="true"></div>
 
-<header class="controles" aria-label="Controles del santuario">
-    <button id="btn-sonido" type="button" aria-pressed="false">🔇 Sonido</button>
-    <label class="intensidad">Música
-        <select id="intensidad" aria-label="Intensidad de la música">
-            <option value="silencio" selected>Silencio</option>
-            <option value="suave">Suave</option>
-            <option value="inmersivo">Inmersivo</option>
-        </select>
-    </label>
-    <button id="btn-calma" type="button" aria-pressed="false">🌙 Modo tranquilo</button>
+<!-- Salir y silencio: siempre visibles, discretos. Saber que puede irse
+     es lo que le permite quedarse. -->
+<header class="esquinas">
+  <button id="btn-salir" type="button">Salir</button>
+  <div class="esquinas-der">
+    <button id="btn-reflexion" type="button" aria-pressed="false" title="Estrechar la luz y quedarse solo con el versículo">Reflexión</button>
+    <button id="btn-solo-versiculo" type="button" aria-pressed="false" title="Solo el versículo, pantalla completa">Solo versículo</button>
+    <button id="btn-sonido" type="button" aria-pressed="false" aria-label="Silenciar o encender el sonido">🔇</button>
+  </div>
 </header>
 
-<nav class="ruta" aria-label="Estaciones del recorrido">
-    <a href="#umbral" data-estacion="umbral">Umbral</a>
-    <a href="#respiracion" data-estacion="respiracion">Respiración</a>
-    <a href="#estanque" data-estacion="estanque">Estanque</a>
-    <a href="#jardin" data-estacion="jardin">Jardín</a>
-    <a href="#faroles" data-estacion="faroles">Faroles</a>
-    <a href="#silencio" data-estacion="silencio">Silencio</a>
-    <a href="#cierre" data-estacion="cierre">Cierre</a>
-    <span id="progreso" aria-live="polite">0 de 7 estaciones</span>
-</nav>
+<!-- Umbral: penumbra, una frase, un botón. Nada más. -->
+<div id="umbral-inicial" role="dialog" aria-label="Umbral del santuario">
+  <p id="saludo-regreso" class="saludo" hidden></p>
+  <p class="frase-umbral">Respira una vez antes de entrar.</p>
+  <button id="btn-encender" type="button">Encender la luz</button>
+  <div id="regalo-recibido" hidden>
+    <p class="regalo-titulo">Alguien encendió este farol por ti</p>
+    <p id="regalo-texto"></p>
+    <blockquote id="regalo-versiculo"></blockquote>
+    <p class="referencia" id="regalo-referencia"></p>
+    <p id="regalo-firma" class="referencia"></p>
+    <button id="btn-guardar-regalo" type="button" class="sereno">Guardar este farol en mi cielo</button>
+    <p class="nota" id="aviso-regalo" aria-live="polite"></p>
+  </div>
+</div>
 
-<main>
-    <!-- 1. UMBRAL -->
-    <section id="umbral" class="estacion umbral">
-        <div class="fondo" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="assets/umbral-torii-movil.webp"><img src="assets/umbral-torii.webp" alt="" fetchpriority="high" decoding="async"></picture><div class="velo"></div></div>
-        <p class="kanji" aria-hidden="true">温</p>
-        <h1>Santuario de la Calidez</h1>
-        <p class="bienvenida">Un lugar para contemplar la Palabra despacio,<br>sentir en el alma la calidez de Dios<br>y responderle en silencio.</p>
-        <div class="versiculo-dia" aria-label="Versículo de hoy">
-            <p class="etiqueta">Versículo de hoy · <span id="vd-tema"></span></p>
-            <blockquote id="vd-texto"></blockquote>
-            <p class="referencia" id="vd-referencia"></p>
-            <p class="pregunta-alma" id="vd-pregunta"></p>
-            <div class="acciones">
-                <button id="btn-otro-versiculo" class="secundario" type="button">Otro versículo</button>
-                <button id="btn-favorito-dia" class="secundario" type="button" aria-pressed="false">♡ Guardar favorito</button>
-            </div>
-        </div>
-        <div id="regalo-recibido" class="regalo" hidden>
-            <p class="regalo-luz" aria-hidden="true">🏮</p>
-            <p class="regalo-titulo">Alguien encendió este farol por ti</p>
-            <p class="regalo-texto" id="regalo-texto"></p>
-            <blockquote class="regalo-versiculo" id="regalo-versiculo"></blockquote>
-            <p class="referencia" id="regalo-referencia"></p>
-            <p class="regalo-firma" id="regalo-firma"></p>
-            <div class="acciones">
-                <button id="btn-guardar-regalo" class="principal" type="button">Guardar este farol en mi cielo</button>
-                <a class="secundario" href="#respiracion">Entrar al santuario</a>
-            </div>
-            <p class="nota" id="aviso-regalo" aria-live="polite"></p>
-        </div>
-        <p class="instruccion">Cruza el umbral cuando estés lista. El sonido solo nace si tú lo invitas.</p>
-        <div class="puertas" role="group" aria-label="Tres puertas según cómo llegas">
-            <p class="puertas-pregunta">¿Cómo llegas hoy?</p>
-            <div class="puertas-botones">
-                <button class="puerta" type="button" data-puerta="cansada">🌙<span>Cansada</span><small>descansar · Mateo 11:28</small></button>
-                <button class="puerta" type="button" data-puerta="inquieta">🌊<span>Inquieta</span><small>respirar · Filipenses 4:6-7</small></button>
-                <button class="puerta" type="button" data-puerta="agradecida">🏮<span>Agradecida</span><small>dar gracias · Salmo 103:1-2</small></button>
-            </div>
-            <p id="puerta-mensaje" class="puerta-mensaje" aria-live="polite"></p>
-        </div>
-        <div class="acciones">
-            <button id="entrar-sonido" class="principal" type="button">Entrar en silencio, con sonido suave</button>
-            <a class="secundario" href="#respiracion">Entrar sin sonido</a>
-        </div>
-        <div class="introspeccion" data-introspeccion="umbral"></div>
-        <p class="nota">Inspirado en el respeto japonés por lo existente: el vacío que respira (<em>ma</em>), la belleza de lo imperfecto (<em>wabi-sabi</em>) y la ternura por lo que pasa (<em>mono no aware</em>).</p>
-    </section>
+<main id="habitacion" hidden>
+  <!-- 1 · EL UMBRAL: respirar, y la palabra de hoy -->
+  <section class="estacion activa" data-clave="umbral" aria-label="El Umbral">
+    <p class="nombre-estacion">El Umbral</p>
+    <div class="circulo-zona">
+      <div class="circulo" id="circulo-umbral" aria-hidden="true"></div>
+      <p class="fase" id="fase-umbral" aria-live="polite">inhala…</p>
+    </div>
+    <div class="revelado" id="bloque-versiculo-dia" hidden>
+      <p class="etiqueta">La palabra de hoy</p>
+      <blockquote class="versiculo" id="vd-texto"></blockquote>
+      <p class="referencia" id="vd-referencia"></p>
+      <p class="pregunta" id="vd-pregunta"></p>
+      <div class="acciones">
+        <button id="btn-otro-versiculo" class="sereno" type="button">Otra palabra</button>
+        <button id="btn-favorito-dia" class="sereno" type="button" aria-pressed="false">♡ Guardar</button>
+      </div>
+      <p class="puertas-pregunta">¿Cómo llegas hoy?</p>
+      <div class="puertas">
+        <button type="button" data-puerta="cansada">cansada</button>
+        <button type="button" data-puerta="inquieta">inquieta</button>
+        <button type="button" data-puerta="agradecida">agradecida</button>
+      </div>
+      <p class="nota" id="puerta-mensaje" aria-live="polite"></p>
+    </div>
+  </section>
 
-    <!-- 2. RESPIRACIÓN -->
-    <section id="respiracion" class="estacion">
-        <div class="fondo" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="assets/jardin-invierno-movil.webp"><img src="assets/jardin-invierno.webp" alt="" loading="lazy" decoding="async"></picture><div class="velo"></div></div>
-        <p class="etiqueta">Estación 2 · Respiración</p>
-        <h2>Respira con la luz</h2>
-        <p class="instruccion">Sigue el círculo, o mantén tu dedo sobre él: al presionar inhalas, al soltar dejas ir.</p>
-        <div class="circulo-zona">
-            <div id="circulo-luz" aria-hidden="true"></div>
-            <p id="fase-respiracion" aria-live="polite">toca para empezar</p>
-        </div>
-        <div class="acciones">
-            <button id="btn-respirar" class="principal" type="button">Empezar a respirar</button>
-            <label class="selector">Ritmo
-                <select id="ritmo">
-                    <option value="suave">Suave · 3–4</option>
-                    <option value="sereno" selected>Sereno · 4–4–6</option>
-                    <option value="profundo">Profundo · 5–5–8</option>
-                </select>
-            </label>
-        </div>
-        <p class="nota"><span id="contador-respiraciones">0</span> respiraciones en este santuario.</p>
-        <div class="introspeccion" data-introspeccion="respiracion"></div>
-        <a class="siguiente" href="#estanque">Siguiente: el estanque →</a>
-    </section>
+  <!-- 2 · LA LUZ: salmo de la mañana, luz dorada -->
+  <section class="estacion" data-clave="luz" aria-label="La Luz" hidden>
+    <p class="nombre-estacion">La Luz</p>
+    <div class="introspeccion" data-introspeccion="luz"></div>
+  </section>
 
-    <!-- 3. ESTANQUE -->
-    <section id="estanque" class="estacion">
-        <div class="fondo" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="assets/estanque-koi-movil.webp"><img src="assets/estanque-koi.webp" alt="" loading="lazy" decoding="async"></picture><div class="velo"></div></div>
-        <p class="etiqueta">Estación 3 · Estanque</p>
-        <h2>Toca el agua</h2>
-        <p class="instruccion">Cada toque crea una onda y los koi se acercan a tu mano. Mira cómo el agua se aquieta sola, como la mente cuando no la empujas.</p>
-        <canvas id="lienzo-estanque" role="img" aria-label="Estanque tranquilo: toca para crear ondas que se aquietan"></canvas>
-        <p class="nota">No hay que calmar el agua. Solo dejar de agitarla.</p>
-        <div class="introspeccion" data-introspeccion="estanque"></div>
-        <a class="siguiente" href="#jardin">Siguiente: el jardín de las estaciones →</a>
-    </section>
+  <!-- 3 · EL AGUA: Juan 4:14 y el estanque -->
+  <section class="estacion" data-clave="agua" aria-label="El Agua" hidden>
+    <p class="nombre-estacion">El Agua</p>
+    <canvas id="lienzo-estanque" role="img" aria-label="Estanque tranquilo: toca para crear ondas que se disuelven despacio"></canvas>
+    <p class="nota">Toca el agua. Las ondas se aquietan solas.</p>
+    <div class="introspeccion" data-introspeccion="agua"></div>
+  </section>
 
-    <!-- 4. JARDÍN -->
-    <section id="jardin" class="estacion">
-        <div class="fondo" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="assets/jardin-invierno-movil.webp"><img src="assets/jardin-invierno.webp" alt="" loading="lazy" decoding="async"></picture><div class="velo"></div></div>
-        <p class="etiqueta">Estación 4 · Jardín de las estaciones</p>
-        <h2><span id="jardin-kanji" aria-hidden="true"></span> <span id="jardin-estacion">La estación de hoy</span></h2>
-        <p class="haiku" id="jardin-haiku"></p>
-        <p class="nota">El jardín cambia con la fecha real y el haiku acompaña al versículo: pétalos, luciérnagas, hojas o nieve, según el ciclo que habita el mundo hoy.</p>
-        <div class="introspeccion" data-introspeccion="jardin"></div>
-        <a class="siguiente" href="#faroles">Siguiente: los faroles de oración →</a>
-    </section>
+  <!-- 4 · EL FUEGO: salmo de la noche, faroles de oración -->
+  <section class="estacion" data-clave="fuego" aria-label="El Fuego" hidden>
+    <p class="nombre-estacion">El Fuego</p>
+    <div class="introspeccion" data-introspeccion="fuego"></div>
+    <form id="form-farol">
+      <label class="sr" for="texto-farol">Tu oración o gratitud</label>
+      <input id="texto-farol" type="text" maxlength="140" placeholder="Señor, gracias por…" autocomplete="off">
+      <label class="selector">Versículo que acompaña
+        <select id="versiculo-farol" aria-label="Versículo que acompaña tu oración"></select>
+      </label>
+      <div class="acciones">
+        <button class="sereno" type="submit">Encender farol</button>
+        <button id="btn-regalar" class="sereno" type="button">Regalar este farol 💌</button>
+      </div>
+      <label class="sr" for="firma-farol">Tu nombre, si quieres firmar el farol de regalo</label>
+      <input id="firma-farol" type="text" maxlength="40" placeholder="Tu nombre, si quieres firmarlo (opcional)" autocomplete="off">
+    </form>
+    <p class="nota" id="aviso-regalar" aria-live="polite"></p>
+    <div id="cielo-faroles" aria-live="polite" aria-label="Tus faroles encendidos"></div>
+    <p class="nota">Tus faroles viven solo en este dispositivo. Solo si tocas «Regalar», el texto viaja dentro del enlace.</p>
+  </section>
 
-    <!-- 5. FAROLES -->
-    <section id="faroles" class="estacion">
-        <div class="fondo" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="assets/faroles-noche-movil.webp"><img src="assets/faroles-noche.webp" alt="" loading="lazy" decoding="async"></picture><div class="velo"></div></div>
-        <p class="etiqueta">Estación 5 · Faroles de oración</p>
-        <h2>Enciende un farol</h2>
-        <p class="instruccion">Escribe tu oración o gratitud breve, elige el versículo que la acompaña y déjala flotando en la luz.</p>
-        <form id="form-farol">
-            <label class="sr" for="texto-farol">Tu oración o gratitud</label>
-            <input id="texto-farol" type="text" maxlength="140" placeholder="Señor, gracias por…" autocomplete="off">
-            <label class="selector">Versículo que acompaña
-                <select id="versiculo-farol" aria-label="Versículo que acompaña tu oración"></select>
-            </label>
-            <button class="principal" type="submit">Encender farol 🏮</button>
-            <label class="sr" for="firma-farol">Tu nombre, si quieres firmar el farol de regalo</label>
-            <input id="firma-farol" type="text" maxlength="40" placeholder="Tu nombre, si quieres firmarlo (opcional)" autocomplete="off">
-            <button id="btn-regalar" class="secundario" type="button">Regalar este farol 💌</button>
-        </form>
-        <p class="nota" id="aviso-regalar" aria-live="polite"></p>
-        <div id="cielo-faroles" aria-live="polite" aria-label="Tus faroles encendidos"></div>
-        <p class="nota">🔒 Tus faroles viven solo en este dispositivo y nada se envía a ningún servidor. Solo si tocas «Regalar», el texto viaja dentro del enlace que compartas, para que esa persona lo reciba encendido.</p>
-        <div class="introspeccion" data-introspeccion="faroles"></div>
-        <a class="siguiente" href="#silencio">Siguiente: la sala del silencio →</a>
-    </section>
+  <!-- 5 · EL SILENCIO: 60 segundos sin texto -->
+  <section class="estacion" data-clave="silencio" aria-label="El Silencio" hidden>
+    <p class="nombre-estacion">El Silencio</p>
+    <div class="circulo-zona">
+      <div class="circulo" id="circulo-silencio" aria-hidden="true"></div>
+      <p class="fase" id="fase-silencio" aria-live="polite"></p>
+    </div>
+    <p class="nota" id="nota-silencio">Sesenta segundos sin texto. Solo el círculo y el sonido. Sal cuando quieras.</p>
+    <div class="acciones">
+      <button id="btn-silencio" class="sereno" type="button">Quedarme en silencio</button>
+    </div>
+    <div class="introspeccion" data-introspeccion="silencio"></div>
+  </section>
 
-    <!-- 6. SILENCIO -->
-    <section id="silencio" class="estacion">
-        <div class="fondo" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="assets/faroles-noche-movil.webp"><img src="assets/faroles-noche.webp" alt="" loading="lazy" decoding="async"></picture><div class="velo"></div></div>
-        <p class="etiqueta">Estación 6 · Sala del silencio</p>
-        <h2>Solo estar</h2>
-        <p class="instruccion">Elige un tiempo y quédate con la luz. Puedes salir cuando quieras; aquí no hay castigo.</p>
-        <div class="vela" aria-hidden="true"><div class="llama"></div></div>
-        <p id="reloj-silencio" aria-live="polite"></p>
-        <div class="acciones">
-            <button class="principal btn-silencio" type="button" data-minutos="1">1 minuto</button>
-            <button class="principal btn-silencio" type="button" data-minutos="3">3 minutos</button>
-            <button class="principal btn-silencio" type="button" data-minutos="5">5 minutos</button>
-            <button id="btn-salir-silencio" class="secundario" type="button" hidden>Salir del silencio</button>
-        </div>
-        <div class="introspeccion" data-introspeccion="silencio"></div>
-        <a class="siguiente" href="#cierre">Siguiente: el cierre →</a>
-    </section>
+  <!-- 6 · LA PALABRA: versículo y reflexión escrita -->
+  <section class="estacion" data-clave="palabra" aria-label="La Palabra" hidden>
+    <p class="nombre-estacion">La Palabra</p>
+    <div class="introspeccion" data-introspeccion="palabra"></div>
+    <div class="diario" aria-label="Diario del alma">
+      <p class="etiqueta">Diario del alma</p>
+      <p class="nota">Solo en este dispositivo. Nadie más lo ve. Puedes borrarlo cuando quieras.</p>
+      <div id="lista-favoritos"></div>
+      <div id="lista-diario"></div>
+    </div>
+  </section>
 
-    <!-- 7. CIERRE -->
-    <section id="cierre" class="estacion">
-        <div class="fondo" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="assets/umbral-torii-movil.webp"><img src="assets/umbral-torii.webp" alt="" loading="lazy" decoding="async"></picture><div class="velo"></div></div>
-        <p class="etiqueta">Estación 7 · Cierre</p>
-        <h2>Lleva la calidez contigo</h2>
-        <p class="bienvenida">Que la bendición que contemplaste<br>te acompañe en lo ordinario:<br>una taza, una mirada, un gracias.</p>
-        <div class="introspeccion" data-introspeccion="cierre"></div>
-        <div class="diario" aria-label="Diario del alma">
-            <h3>Diario del alma</h3>
-            <p class="nota">Tus respuestas y versículos favoritos viven solo en este dispositivo. Nadie más los ve.</p>
-            <div id="lista-favoritos"></div>
-            <div id="lista-diario"></div>
-        </div>
-        <label class="casilla">
-            <input type="checkbox" id="tarjeta-favorito">
-            Usar mi versículo favorito en la tarjeta (si no, el de hoy)
-        </label>
-        <label class="casilla">
-            <input type="checkbox" id="incluir-farol">
-            Incluir mi último farol en la tarjeta (solo si tú quieres)
-        </label>
-        <div class="acciones">
-            <button id="btn-tarjeta" class="principal" type="button">Descargar tarjeta de hoy</button>
-            <button id="btn-compartir" class="secundario" type="button">Compartir</button>
-        </div>
-        <p class="nota" id="aviso-cierre" aria-live="polite"></p>
-        <p class="nota">Introspección, no sermón: este santuario no promete resultados; solo ofrece contemplar la Palabra despacio y responder en silencio.</p>
-    </section>
+  <!-- 7 · EL SELLO: el gesto final -->
+  <section class="estacion" data-clave="sello" aria-label="El Sello" hidden>
+    <p class="nombre-estacion">El Sello</p>
+    <div class="introspeccion" data-introspeccion="sello"></div>
+    <p class="frase-salida" id="frase-salida"></p>
+    <label class="casilla"><input type="checkbox" id="tarjeta-favorito"> Usar mi versículo favorito en la tarjeta</label>
+    <label class="casilla"><input type="checkbox" id="incluir-farol"> Incluir mi último farol en la tarjeta</label>
+    <div class="acciones">
+      <button id="btn-tarjeta" class="sereno" type="button">Llevarme la tarjeta de hoy</button>
+      <button id="btn-compartir" class="sereno" type="button">Compartir</button>
+    </div>
+    <p class="nota" id="aviso-cierre" aria-live="polite"></p>
+    <button id="btn-volver-cuando" class="principal-suave" type="button">vuelve cuando quieras</button>
+  </section>
+
+  <!-- Avance sereno: sello de la estación y siguiente paso, sin menú -->
+  <div class="avance">
+    <button id="btn-sello" type="button" aria-label="Presionar el sello de esta estación">
+      <span class="sello-circulo" aria-hidden="true">温</span>
+      <span class="sello-texto">sellar este momento</span>
+    </button>
+    <button id="btn-siguiente" class="sereno" type="button">seguir →</button>
+  </div>
+  <nav class="puntos" aria-label="Estaciones">
+    <!-- Los puntos los crea app.js desde ESTACIONES_RITO -->
+  </nav>
 </main>
 
+<!-- Pausa sagrada: tras 90 s sin tocar nada, un versículo y «Sigo aquí» -->
+<div id="pausa-sagrada" hidden role="dialog" aria-label="Pausa sagrada">
+  <blockquote class="versiculo" id="pausa-versiculo"></blockquote>
+  <p class="referencia" id="pausa-referencia"></p>
+  <button id="btn-sigo-aqui" class="sereno" type="button">Sigo aquí</button>
+</div>
+
+<!-- Solo versículo: pantalla completa, una frase -->
+<div id="solo-versiculo" hidden role="dialog" aria-label="Solo el versículo">
+  <blockquote class="versiculo grande" id="solo-texto"></blockquote>
+  <p class="referencia" id="solo-referencia"></p>
+  <button id="btn-cerrar-solo" class="sereno" type="button">volver a la habitación</button>
+</div>
+
+<!-- Salida: la habitación se apaga despacio -->
+<div id="despedida" hidden role="dialog" aria-label="Despedida">
+  <p class="frase-salida" id="despedida-frase"></p>
+  <button id="btn-quedarme" class="sereno" type="button">quedarme un poco más</button>
+</div>
+
 <footer>
-    <p>Santuario de la Calidez · Versículos de la Reina-Valera 1909 (dominio público), con tildes arcaicas modernizadas (á→a, fué→fue) 🌸</p>
+  <p>Versículos de la Reina-Valera 1909 (dominio público), tildes arcaicas modernizadas. Sin cookies ni rastreo: todo vive en tu dispositivo.</p>
 </footer>
 </body>
 </html>

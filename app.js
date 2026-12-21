@@ -1,1111 +1,719 @@
-// app.js — Cableado del Santuario de la Calidez.
-// Todo generado: canvas y WebAudio. Sin red, sin assets externos.
+// app.js — La habitación cálida que respira.
+// Todo generado en el navegador: luz, brasas, agua y sonido sin archivos.
+// Las ilustraciones anime se intuyen bajo la penumbra; manda la habitación.
 (function () {
     'use strict';
     const S = window.Santuario;
     const $ = (id) => document.getElementById(id);
     const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let tranquilo = reducido;
-    if (tranquilo) document.body.classList.add('tranquilo');
+    const ahora = new Date();
+    const VACIO = reducido ? 500 : 2000; // 2 s de nada entre apariciones
+    const espera = (ms) => new Promise((r) => setTimeout(r, reducido ? Math.min(ms, 500) : ms));
 
-    const hoy = new Date();
-    const estacion = S.estacionPorFecha(hoy);
-
-    // ---------- Jardín (el haiku acompaña al versículo) ----------
-    $('jardin-kanji').textContent = S.ESTACIONES[estacion].kanji;
-    $('jardin-estacion').textContent = S.ESTACIONES[estacion].nombre + ' de hoy';
-    $('jardin-haiku').textContent = S.ESTACIONES[estacion].haiku;
-
-    // ---------- Almacenamiento local (favoritos y diario del alma) ----------
-    function cargarLocal(clave, sanear) {
+    // ---------- Memoria local: solo en este dispositivo ----------
+    const memoria = {};
+    function leer(clave, defecto) {
         try {
-            const crudo = localStorage.getItem(clave);
-            return sanear(crudo ? JSON.parse(crudo) : []);
-        } catch (e) { return sanear([]); }
+            const v = localStorage.getItem('calidez-' + clave);
+            return v === null ? defecto : JSON.parse(v);
+        } catch (e) { return clave in memoria ? memoria[clave] : defecto; }
     }
-    function guardarLocal(clave, valor) {
-        try { localStorage.setItem(clave, JSON.stringify(valor)); } catch (e) { /* memoria de sesión */ }
+    function guardar(clave, valor) {
+        memoria[clave] = valor;
+        try { localStorage.setItem('calidez-' + clave, JSON.stringify(valor)); } catch (e) { /* memoria basta */ }
     }
-    let favoritos = cargarLocal('santuario-favoritos-v1', S.sanearFavoritos);
-    let diario = cargarLocal('santuario-diario-v1', S.sanearDiario);
 
-    // ---------- Versículo de hoy ----------
-    let desplazamientoVersiculo = 0;
-    let versiculoHoy = S.versiculoDelDia(hoy, 0);
-    function pintarVersiculoDia() {
-        $('vd-tema').textContent = versiculoHoy.tema;
-        $('vd-texto').textContent = '«' + versiculoHoy.texto + '»';
-        $('vd-referencia').textContent = versiculoHoy.referencia + ' · Reina-Valera 1909';
-        $('vd-pregunta').textContent = versiculoHoy.pregunta;
-        const esFav = favoritos.includes(versiculoHoy.id);
-        $('btn-favorito-dia').textContent = esFav ? '♥ Favorito guardado' : '♡ Guardar favorito';
-        $('btn-favorito-dia').setAttribute('aria-pressed', String(esFav));
+    let faroles = S.sanearFaroles(leer('faroles', []));
+    let favoritos = S.sanearFavoritos(leer('favoritos', []));
+    let diario = S.sanearDiario(leer('diario', []));
+    let sellos = S.sanearSellos(leer('sellos', []));
+    const ultimaVisita = leer('ultima-visita', null);
+    const saludo = S.saludoRegreso(ultimaVisita, ahora);
+    if (saludo) { const el = $('saludo-regreso'); el.textContent = saludo; el.hidden = false; }
+
+    // ---------- Temperatura de la luz según la hora real ----------
+    const luz = S.temperaturaLuz(ahora);
+    document.documentElement.style.setProperty('--foco', luz.foco);
+    document.documentElement.style.setProperty('--foco-brasa', luz.brasa);
+
+    // ---------- Fondos anime atenuados por estación ----------
+    const FONDOS = {
+        umbral: 'umbral-torii', luz: 'umbral-torii', agua: 'estanque-koi',
+        fuego: 'faroles-noche', silencio: 'faroles-noche',
+        palabra: 'jardin-invierno', sello: 'umbral-torii'
+    };
+    const movil = window.matchMedia('(max-width: 700px)').matches;
+    function ponerFondo(clave) {
+        const base = FONDOS[clave] || 'umbral-torii';
+        $('fondo-anime').style.backgroundImage =
+            'url(assets/' + base + (movil ? '-movil' : '') + '.webp)';
     }
-    $('btn-otro-versiculo').addEventListener('click', () => {
-        desplazamientoVersiculo++;
-        versiculoHoy = S.versiculoDelDia(hoy, desplazamientoVersiculo);
-        pintarVersiculoDia();
-        if (sonidoActivo) koto(gradoActual + 2, 0.16);
-    });
-    $('btn-favorito-dia').addEventListener('click', () => {
-        favoritos = S.alternarFavorito(favoritos, versiculoHoy.id);
-        guardarLocal('santuario-favoritos-v1', favoritos);
-        pintarVersiculoDia();
-        pintarDiario();
-    });
-    pintarVersiculoDia();
+    // Parallax de luz 0.3 al hacer scroll (la habitación se desplaza con inercia)
+    let scrollSuave = 0;
+    window.addEventListener('scroll', () => {
+        if (reducido) return;
+        const destino = window.scrollY * 0.3;
+        const paso = () => {
+            scrollSuave += (destino - scrollSuave) * 0.06;
+            $('fondo-anime').style.transform = 'translateY(' + (-scrollSuave * 0.2) + 'px)';
+            if (Math.abs(destino - scrollSuave) > 0.5) requestAnimationFrame(paso);
+        };
+        requestAnimationFrame(paso);
+    }, { passive: true });
 
-    // ---------- Diario del alma y favoritos (cierre) ----------
-    function pintarDiario() {
-        const listaFav = $('lista-favoritos');
-        listaFav.innerHTML = '';
-        if (favoritos.length) {
-            const titulo = document.createElement('p');
-            titulo.className = 'diario-titulo';
-            titulo.textContent = 'Versículos favoritos';
-            listaFav.appendChild(titulo);
-            favoritos.forEach((id) => {
-                const v = S.versiculoPorId(id);
-                const fila = document.createElement('div');
-                fila.className = 'diario-entrada';
-                const texto = document.createElement('p');
-                texto.textContent = '«' + v.texto + '» — ' + v.referencia;
-                const borrar = document.createElement('button');
-                borrar.type = 'button';
-                borrar.className = 'secundario mini';
-                borrar.textContent = 'Quitar';
-                borrar.setAttribute('aria-label', 'Quitar de favoritos ' + v.referencia);
-                borrar.addEventListener('click', () => {
-                    favoritos = S.alternarFavorito(favoritos, id);
-                    guardarLocal('santuario-favoritos-v1', favoritos);
-                    pintarVersiculoDia();
-                    pintarDiario();
-                });
-                fila.append(texto, borrar);
-                listaFav.appendChild(fila);
-            });
-        }
-        const lista = $('lista-diario');
-        lista.innerHTML = '';
-        if (!diario.length) {
-            const p = document.createElement('p');
-            p.className = 'nota';
-            p.textContent = 'Aún no hay respuestas guardadas. En cada estación, la pregunta al alma puede quedar aquí, solo para ti.';
-            lista.appendChild(p);
-            return;
-        }
-        const titulo = document.createElement('p');
-        titulo.className = 'diario-titulo';
-        titulo.textContent = 'Tus respuestas';
-        lista.appendChild(titulo);
-        [...diario].reverse().forEach((entrada) => {
-            const v = S.versiculoPorId(entrada.versiculoId);
-            const fila = document.createElement('div');
-            fila.className = 'diario-entrada';
-            const texto = document.createElement('p');
-            texto.textContent = entrada.respuesta;
-            const meta = document.createElement('p');
-            meta.className = 'referencia';
-            meta.textContent = v.referencia + (entrada.fecha ? ' · ' + new Date(entrada.fecha).toLocaleDateString('es-ES') : '');
-            const borrar = document.createElement('button');
-            borrar.type = 'button';
-            borrar.className = 'secundario mini';
-            borrar.textContent = 'Borrar';
-            borrar.setAttribute('aria-label', 'Borrar esta respuesta del diario');
-            borrar.addEventListener('click', () => {
-                diario = S.borrarDiario(diario, entrada.id);
-                guardarLocal('santuario-diario-v1', diario);
-                pintarDiario();
-            });
-            fila.append(texto, meta, borrar);
-            lista.appendChild(fila);
-        });
-    }
-    pintarDiario();
+    // ---------- Vela virtual: sigue la mano con inercia ----------
+    const vela = $('vela');
+    let velaX = innerWidth / 2, velaY = innerHeight / 2, manoX = velaX, manoY = velaY;
+    window.addEventListener('pointermove', (e) => { manoX = e.clientX; manoY = e.clientY; }, { passive: true });
+    (function seguirVela() {
+        velaX += (manoX - velaX) * 0.08; // lerp: la llama llega un poco después
+        velaY += (manoY - velaY) * 0.08;
+        vela.style.transform = 'translate(' + (velaX - 7) + 'px,' + (velaY - 7) + 'px)';
+        requestAnimationFrame(seguirVela);
+    })();
 
-    // ---------- Introspección guiada en cada estación ----------
-    // Leer despacio → Respirar con el versículo → Pregunta al alma → Oración.
-    document.querySelectorAll('[data-introspeccion]').forEach((caja) => {
-        const versiculo = S.versiculoEstacion(caja.dataset.introspeccion);
-        if (!versiculo) return;
-        const titulo = document.createElement('p');
-        titulo.className = 'etiqueta';
-        titulo.textContent = 'Introspección · ' + versiculo.tema;
-        const cita = document.createElement('blockquote');
-        cita.className = 'versiculo-estacion';
-        cita.setAttribute('aria-live', 'polite');
-        const clausulas = S.clausulasVersiculo(versiculo.texto);
-        const spans = clausulas.map((clausula, i) => {
-            const span = document.createElement('span');
-            span.className = 'clausula' + (i === 0 ? ' visible' : '');
-            span.textContent = (i === 0 ? '«' : '') + clausula + (i === clausulas.length - 1 ? '»' : ' ');
-            cita.appendChild(span);
-            return span;
-        });
-        const referencia = document.createElement('p');
-        referencia.className = 'referencia';
-        referencia.textContent = versiculo.referencia + ' · Reina-Valera 1909';
-        const pasos = document.createElement('ol');
-        pasos.className = 'pasos-introspeccion';
-
-        // 1 · Leer
-        let reveladas = 1;
-        const btnLeer = document.createElement('button');
-        btnLeer.type = 'button';
-        btnLeer.className = 'secundario';
-        btnLeer.textContent = clausulas.length > 1 ? 'Leer despacio: siguiente frase' : 'Leer despacio';
-        btnLeer.addEventListener('click', () => {
-            if (reveladas < spans.length) {
-                spans[reveladas].classList.add('visible');
-                reveladas++;
-                if (sonidoActivo) koto(gradoActual + reveladas, 0.12);
-            }
-            if (reveladas >= spans.length) btnLeer.textContent = 'Ya lo leíste entero. Respira con él.';
-        });
-        const pasoLeer = document.createElement('li');
-        pasoLeer.innerHTML = '<strong>Leer.</strong> Toca y deja que el versículo aparezca frase a frase.';
-        pasoLeer.appendChild(btnLeer);
-
-        // 2 · Respirar con el versículo
-        const luzRespira = document.createElement('div');
-        luzRespira.className = 'luz-respira';
-        luzRespira.setAttribute('aria-hidden', 'true');
-        const fraseRespira = document.createElement('p');
-        fraseRespira.className = 'frase-respira';
-        fraseRespira.setAttribute('aria-live', 'polite');
-        fraseRespira.textContent = 'Inhala: «' + versiculo.inhala + '» · Exhala: «' + versiculo.exhala + '»';
-        const btnRespirarVerso = document.createElement('button');
-        btnRespirarVerso.type = 'button';
-        btnRespirarVerso.className = 'secundario';
-        btnRespirarVerso.textContent = 'Respirar con el versículo';
-        let timerRespira = null;
-        btnRespirarVerso.addEventListener('click', () => {
-            if (timerRespira) {
-                clearTimeout(timerRespira);
-                timerRespira = null;
-                luzRespira.classList.remove('inhalando');
-                btnRespirarVerso.textContent = 'Respirar con el versículo';
-                fraseRespira.textContent = 'Inhala: «' + versiculo.inhala + '» · Exhala: «' + versiculo.exhala + '»';
-                return;
-            }
-            btnRespirarVerso.textContent = 'Detener la respiración';
-            let inhalando = true;
-            const ciclo = () => {
-                luzRespira.classList.toggle('inhalando', inhalando);
-                fraseRespira.textContent = (inhalando ? 'Inhala… «' : 'Exhala… «') +
-                    (inhalando ? versiculo.inhala : versiculo.exhala) + '»';
-                if (sonidoActivo) koto(gradoActual + (inhalando ? 4 : 0), 0.14);
-                timerRespira = setTimeout(ciclo, tranquilo ? 2500 : (inhalando ? 4000 : 6000));
-                inhalando = !inhalando;
-            };
-            ciclo();
-        });
-        const pasoRespirar = document.createElement('li');
-        pasoRespirar.innerHTML = '<strong>Respirar.</strong> Una frase al inhalar, la otra al exhalar.';
-        pasoRespirar.append(luzRespira, fraseRespira, btnRespirarVerso);
-
-        // 3 · Pregunta al alma
-        const pregunta = document.createElement('p');
-        pregunta.className = 'pregunta-alma';
-        pregunta.textContent = versiculo.pregunta;
-        const respuesta = document.createElement('textarea');
-        respuesta.className = 'respuesta-alma';
-        respuesta.maxLength = S.MAX_RESPUESTA;
-        respuesta.rows = 3;
-        respuesta.placeholder = 'Tu respuesta, solo para ti… (opcional)';
-        respuesta.setAttribute('aria-label', 'Tu respuesta a la pregunta: ' + versiculo.pregunta);
-        const btnGuardar = document.createElement('button');
-        btnGuardar.type = 'button';
-        btnGuardar.className = 'secundario';
-        btnGuardar.textContent = 'Guardar en mi diario';
-        const avisoDiario = document.createElement('p');
-        avisoDiario.className = 'nota';
-        avisoDiario.setAttribute('aria-live', 'polite');
-        btnGuardar.addEventListener('click', () => {
-            if (!respuesta.value.trim()) {
-                avisoDiario.textContent = 'Escribe algo breve, o deja la pregunta respirando sin respuesta. También está bien.';
-                return;
-            }
-            diario = S.agregarDiario(diario, versiculo.id, respuesta.value, new Date().toISOString());
-            guardarLocal('santuario-diario-v1', diario);
-            respuesta.value = '';
-            avisoDiario.textContent = 'Guardado en tu diario del alma, solo en este dispositivo. 🔒';
-            pintarDiario();
-        });
-        const pasoPregunta = document.createElement('li');
-        pasoPregunta.innerHTML = '<strong>Pregunta al alma.</strong>';
-        pasoPregunta.append(pregunta, respuesta, btnGuardar, avisoDiario);
-
-        // 4 · Oración breve o silencio
-        const oracion = document.createElement('p');
-        oracion.className = 'oracion-sugerida';
-        oracion.textContent = '🙏 ' + versiculo.oracion;
-        const btnSilencioBreve = document.createElement('button');
-        btnSilencioBreve.type = 'button';
-        btnSilencioBreve.className = 'secundario';
-        btnSilencioBreve.textContent = 'Quedarme 30 segundos en silencio';
-        let timerSilencio = null;
-        btnSilencioBreve.addEventListener('click', () => {
-            if (timerSilencio) return;
-            let quedan = 30;
-            btnSilencioBreve.disabled = true;
-            btnSilencioBreve.textContent = 'Silencio… ' + quedan + ' s';
-            timerSilencio = setInterval(() => {
-                quedan--;
-                if (quedan <= 0) {
-                    clearInterval(timerSilencio);
-                    timerSilencio = null;
-                    btnSilencioBreve.disabled = false;
-                    btnSilencioBreve.textContent = 'Amén. Otro silencio de 30 segundos';
-                    if (sonidoActivo) campana(0.1);
-                } else {
-                    btnSilencioBreve.textContent = 'Silencio… ' + quedan + ' s';
-                }
-            }, 1000);
-        });
-        const pasoOracion = document.createElement('li');
-        pasoOracion.innerHTML = '<strong>Oración.</strong> Dila con tus palabras, o quédate en silencio.';
-        pasoOracion.append(oracion, btnSilencioBreve);
-
-        pasos.append(pasoLeer, pasoRespirar, pasoPregunta, pasoOracion);
-        caja.append(titulo, cita, referencia, pasos);
-    });
-
-    // ---------- Partículas de estación ----------
-    const lienzo = $('particulas');
-    const ctxP = lienzo.getContext('2d');
-    let particulas = [];
-    function dimensionar() {
-        lienzo.width = window.innerWidth;
-        lienzo.height = window.innerHeight;
-    }
-    dimensionar();
-    window.addEventListener('resize', dimensionar);
-    const COLORES = { petalo: 'rgba(232,180,184,0.75)', luciernaga: 'rgba(249,200,110,0.9)', hoja: 'rgba(201,122,58,0.7)', nieve: 'rgba(255,255,255,0.9)' };
-    function crearParticulas() {
-        const n = tranquilo ? 0 : 42;
-        particulas = Array.from({ length: n }, () => ({
-            x: Math.random() * lienzo.width,
-            y: Math.random() * lienzo.height,
-            r: 1.5 + Math.random() * 3.2,
-            vx: (Math.random() - 0.5) * 0.35,
-            vy: estacion === 'verano' ? (Math.random() - 0.5) * 0.3 : 0.25 + Math.random() * 0.55,
-            fase: Math.random() * Math.PI * 2
+    // ---------- Brasas flotantes: máximo 25, muy lentas ----------
+    const lienzoBrasas = $('brasas');
+    const ctxB = lienzoBrasas.getContext('2d');
+    let brasas = [];
+    function dimensionarBrasas() {
+        lienzoBrasas.width = innerWidth; lienzoBrasas.height = innerHeight;
+        const total = reducido ? 0 : 25;
+        brasas = Array.from({ length: total }, () => ({
+            x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+            r: 0.8 + Math.random() * 1.8, v: 0.12 + Math.random() * 0.16, // ~0.2 px/frame
+            deriva: (Math.random() - 0.5) * 0.08, vida: Math.random()
         }));
     }
-    crearParticulas();
-    let ultimoFrame = 0;
-    function animarParticulas(t) {
-        requestAnimationFrame(animarParticulas);
-        if (document.hidden || t - ultimoFrame < 33) return;
-        ultimoFrame = t;
-        ctxP.clearRect(0, 0, lienzo.width, lienzo.height);
-        ctxP.fillStyle = COLORES[S.ESTACIONES[estacion].particula];
-        for (const p of particulas) {
-            p.x += p.vx + Math.sin(t / 1600 + p.fase) * 0.25;
-            p.y += p.vy;
-            if (p.y > lienzo.height + 8) { p.y = -8; p.x = Math.random() * lienzo.width; }
-            if (p.x < -8) p.x = lienzo.width + 8;
-            if (p.x > lienzo.width + 8) p.x = -8;
-            const brillo = estacion === 'verano' ? 0.45 + 0.55 * Math.abs(Math.sin(t / 900 + p.fase)) : 1;
-            ctxP.globalAlpha = brillo;
-            ctxP.beginPath();
-            ctxP.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctxP.fill();
+    dimensionarBrasas();
+    window.addEventListener('resize', dimensionarBrasas);
+    (function animarBrasas() {
+        requestAnimationFrame(animarBrasas);
+        if (reducido || document.hidden || !document.body.classList.contains('encendido')) return;
+        ctxB.clearRect(0, 0, lienzoBrasas.width, lienzoBrasas.height);
+        for (const b of brasas) {
+            b.y -= b.v; b.x += b.deriva; b.vida += 0.002;
+            if (b.y < -6) { b.y = innerHeight + 6; b.x = Math.random() * innerWidth; }
+            const alfa = 0.25 + 0.45 * Math.abs(Math.sin(b.vida * Math.PI));
+            ctxB.beginPath(); ctxB.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctxB.fillStyle = 'rgba(255,180,105,' + alfa.toFixed(3) + ')'; ctxB.fill();
         }
-        ctxP.globalAlpha = 1;
-    }
-    requestAnimationFrame(animarParticulas);
+    })();
 
-    // ---------- Música de otra dimensión (solo tras gesto) ----------
-    // Todo generado con WebAudio: koto (Karplus-Strong), flauta tipo
-    // shakuhachi, campana de templo, agua/viento y reverberación por
-    // convolución. Escala miyako-bushi. Sin archivos de audio.
-    let audio = null;
-    let intensidad = 'silencio';
-    let sonidoActivo = false;
-    let campanaTimer = null;
-    let musicaTimer = null;
-    let gradoActual = 4;
-    const buffersKoto = new Map();
-
-    function impulsoReverb(ctx, segundos) {
-        const len = Math.floor(ctx.sampleRate * segundos);
-        const buffer = ctx.createBuffer(2, len, ctx.sampleRate);
-        for (let canal = 0; canal < 2; canal++) {
-            const datos = buffer.getChannelData(canal);
-            for (let i = 0; i < len; i++) {
-                datos[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
-            }
-        }
-        return buffer;
-    }
-
-    function crearAudio() {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        const ctx = new AC();
-        const compresor = ctx.createDynamicsCompressor();
-        compresor.threshold.value = -24;
-        compresor.connect(ctx.destination);
-        const maestro = ctx.createGain();
-        maestro.gain.value = 0.0;
-        maestro.connect(compresor);
-        // Reverberación de templo/montaña.
-        const reverb = ctx.createConvolver();
-        reverb.buffer = impulsoReverb(ctx, 3.8);
-        const gananciaReverb = ctx.createGain();
-        gananciaReverb.gain.value = 0.5;
-        reverb.connect(gananciaReverb).connect(maestro);
-        const seco = ctx.createGain();
-        seco.gain.value = 0.85;
-        seco.connect(maestro);
-
-        // Agua/viento: ruido marrón filtrado que respira despacio.
-        const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+    // ---------- Audio: pad cálido, aire de habitación, fuego, koto susurro ----------
+    let audio = null, master = null, fuegoGain = null, kotoTimer = null, sonidoActivo = false;
+    function ruidoBuffer(ctx, marron) {
+        const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
         const datos = buffer.getChannelData(0);
         let ultimo = 0;
         for (let i = 0; i < datos.length; i++) {
             const blanco = Math.random() * 2 - 1;
-            ultimo = (ultimo + 0.03 * blanco) / 1.03;
-            datos[i] = ultimo * 3.2;
+            if (marron) { ultimo = (ultimo + 0.02 * blanco) / 1.02; datos[i] = ultimo * 3.2; }
+            else datos[i] = blanco;
         }
-        const fuente = ctx.createBufferSource();
-        fuente.buffer = buffer;
-        fuente.loop = true;
-        const filtro = ctx.createBiquadFilter();
-        filtro.type = 'lowpass';
-        filtro.frequency.value = 460;
-        const gananciaAgua = ctx.createGain();
-        gananciaAgua.gain.value = 0.13;
-        fuente.connect(filtro).connect(gananciaAgua).connect(seco);
-        fuente.start();
-        const lfo = ctx.createOscillator();
-        lfo.frequency.value = 0.06;
-        const lfoGan = ctx.createGain();
-        lfoGan.gain.value = 150;
-        lfo.connect(lfoGan).connect(filtro.frequency);
-        lfo.start();
-
-        return { ctx, maestro, seco, reverb };
-    }
-
-    function conectar(destino, ganancia) {
-        ganancia.connect(audio.seco);
-        ganancia.connect(audio.reverb);
-        return ganancia;
-    }
-
-    // Koto: cuerda pulsada por Karplus-Strong renderizada a buffer.
-    function bufferKoto(freq) {
-        const clave = Math.round(freq * 10);
-        if (buffersKoto.has(clave)) return buffersKoto.get(clave);
-        const ctx = audio.ctx;
-        const duracion = 3.2;
-        const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duracion), ctx.sampleRate);
-        const datos = buffer.getChannelData(0);
-        const periodo = Math.max(2, Math.round(ctx.sampleRate / freq));
-        const linea = new Float32Array(periodo);
-        for (let i = 0; i < periodo; i++) linea[i] = Math.random() * 2 - 1;
-        let idx = 0;
-        for (let i = 0; i < datos.length; i++) {
-            const actual = linea[idx];
-            const siguiente = linea[(idx + 1) % periodo];
-            const nuevo = 0.996 * 0.5 * (actual + siguiente);
-            linea[idx] = nuevo;
-            datos[i] = actual * Math.exp(-i / (ctx.sampleRate * 1.7));
-            idx = (idx + 1) % periodo;
-        }
-        buffersKoto.set(clave, buffer);
         return buffer;
     }
-    function koto(grado, volumen, cuando) {
-        if (!audio) return;
-        const ctx = audio.ctx;
-        const t = cuando || ctx.currentTime;
-        const fuente = ctx.createBufferSource();
-        fuente.buffer = bufferKoto(S.frecuenciaNota(grado));
-        const g = ctx.createGain();
-        g.gain.value = volumen || 0.32;
-        fuente.connect(conectar(null, g));
-        fuente.start(t);
+    function crearAudio() {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        master = ctx.createGain(); master.gain.value = 0; // sube despacio a ~0.04
+        const comp = ctx.createDynamicsCompressor();
+        master.connect(comp); comp.connect(ctx.destination);
+        // Reverberación de habitación sagrada, generada
+        const reverb = ctx.createConvolver();
+        const impulso = ctx.createBuffer(2, ctx.sampleRate * 3.8, ctx.sampleRate);
+        for (let c = 0; c < 2; c++) {
+            const d = impulso.getChannelData(c);
+            for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6);
+        }
+        reverb.buffer = impulso;
+        const reverbGain = ctx.createGain(); reverbGain.gain.value = 0.5;
+        reverb.connect(reverbGain); reverbGain.connect(master);
+        // Pad senoidal desafinado: 110 / 110.6 / 165 Hz + paso bajo
+        const filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 520;
+        filtro.connect(master); filtro.connect(reverb);
+        [110, 110.6, 165].forEach((f, i) => {
+            const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = f;
+            const g = ctx.createGain(); g.gain.value = i === 2 ? 0.16 : 0.3;
+            const lfo = ctx.createOscillator(); lfo.frequency.value = 0.05 + i * 0.017;
+            const lfoG = ctx.createGain(); lfoG.gain.value = 0.08;
+            lfo.connect(lfoG); lfoG.connect(g.gain);
+            osc.connect(g); g.connect(filtro); osc.start(); lfo.start();
+        });
+        // Aire de habitación: ruido marrón filtrado a 400 Hz
+        const aire = ctx.createBufferSource(); aire.buffer = ruidoBuffer(ctx, true); aire.loop = true;
+        const aireFiltro = ctx.createBiquadFilter(); aireFiltro.type = 'lowpass'; aireFiltro.frequency.value = 400;
+        const aireGain = ctx.createGain(); aireGain.gain.value = 0.5;
+        aire.connect(aireFiltro); aireFiltro.connect(aireGain); aireGain.connect(master); aire.start();
+        // Fuego lejano: crepitación suave, solo en la estación de la noche
+        const fuego = ctx.createBufferSource(); fuego.buffer = ruidoBuffer(ctx, false); fuego.loop = true;
+        const fuegoFiltro = ctx.createBiquadFilter(); fuegoFiltro.type = 'lowpass'; fuegoFiltro.frequency.value = 900;
+        fuegoGain = ctx.createGain(); fuegoGain.gain.value = 0;
+        fuego.connect(fuegoFiltro); fuegoFiltro.connect(fuegoGain); fuegoGain.connect(master); fuego.start();
+        return { ctx, reverb };
     }
-
-    // Flauta tipo shakuhachi: seno con vibrato y aire filtrado.
-    function flauta(grado, volumen) {
-        if (!audio) return;
-        const ctx = audio.ctx;
-        const t = ctx.currentTime;
-        const freq = S.frecuenciaNota(grado, 1);
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq * 0.985, t);
-        osc.frequency.exponentialRampToValueAtTime(freq, t + 0.7);
-        const vibrato = ctx.createOscillator();
-        vibrato.frequency.value = 4.6;
-        const vibGan = ctx.createGain();
-        vibGan.gain.setValueAtTime(0, t);
-        vibGan.gain.linearRampToValueAtTime(freq * 0.006, t + 1.4);
-        vibrato.connect(vibGan).connect(osc.frequency);
-        const g = ctx.createGain();
-        const v = volumen || 0.11;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(v, t + 0.9);
-        g.gain.setValueAtTime(v, t + 2.6);
-        g.gain.linearRampToValueAtTime(0, t + 4.2);
-        osc.connect(conectar(null, g));
-        // Aire: ruido con paso banda en la frecuencia de la nota.
-        const len = Math.floor(ctx.sampleRate * 4.2);
-        const bufAire = ctx.createBuffer(1, len, ctx.sampleRate);
-        const dAire = bufAire.getChannelData(0);
-        for (let i = 0; i < len; i++) dAire[i] = Math.random() * 2 - 1;
-        const aire = ctx.createBufferSource();
-        aire.buffer = bufAire;
-        const banda = ctx.createBiquadFilter();
-        banda.type = 'bandpass';
-        banda.frequency.value = freq * 2;
-        banda.Q.value = 7;
-        const gAire = ctx.createGain();
-        gAire.gain.setValueAtTime(0, t);
-        gAire.gain.linearRampToValueAtTime(v * 0.35, t + 0.9);
-        gAire.gain.linearRampToValueAtTime(0, t + 4.2);
-        aire.connect(banda).connect(conectar(null, gAire));
-        osc.start(t); vibrato.start(t); aire.start(t);
-        osc.stop(t + 4.3); vibrato.stop(t + 4.3); aire.stop(t + 4.3);
+    function notaKoto(grado, volumen) {
+        if (!audio || !sonidoActivo) return;
+        const { ctx, reverb } = audio;
+        const freq = S.frecuenciaNota(grado, 0);
+        const dur = 2.4, buffer = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+        const d = buffer.getChannelData(0);
+        const periodo = Math.round(ctx.sampleRate / freq);
+        for (let i = 0; i < periodo; i++) d[i] = Math.random() * 2 - 1;
+        for (let i = periodo; i < d.length; i++) d[i] = 0.996 * 0.5 * (d[i - periodo] + d[i - periodo + 1]);
+        const fuente = ctx.createBufferSource(); fuente.buffer = buffer;
+        const g = ctx.createGain(); g.gain.value = volumen || 0.10; // susurro, no concierto
+        fuente.connect(g); g.connect(master); g.connect(reverb); fuente.start();
     }
-
-    function campana(volumen) {
+    function campana(freq, volumen, duracion) {
+        if (!audio || !sonidoActivo) return;
+        const { ctx, reverb } = audio;
+        [1, 2.76, 5.4].forEach((mult, i) => {
+            const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = (freq || 196) * mult;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime((volumen || 0.16) / (i + 1), ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (duracion || 5));
+            osc.connect(g); g.connect(master); g.connect(reverb);
+            osc.start(); osc.stop(ctx.currentTime + (duracion || 5));
+        });
+    }
+    function susurroPapel() {
         if (!audio || !sonidoActivo) return;
         const { ctx } = audio;
-        const t = ctx.currentTime;
-        [196, 294, 392, 587.33].forEach((freq, i) => {
-            const osc = ctx.createOscillator();
-            osc.type = 'sine';
-            osc.frequency.value = freq;
-            const g = ctx.createGain();
-            const v = (volumen || 0.1) / (i + 1);
-            g.gain.setValueAtTime(0, t);
-            g.gain.linearRampToValueAtTime(v, t + 0.03);
-            g.gain.exponentialRampToValueAtTime(0.0001, t + 6);
-            osc.connect(conectar(null, g));
-            osc.start(t);
-            osc.stop(t + 6.1);
-        });
+        const fuente = ctx.createBufferSource(); fuente.buffer = ruidoBuffer(ctx, false);
+        const filtro = ctx.createBiquadFilter(); filtro.type = 'bandpass'; filtro.frequency.value = 2600;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12); // 120 ms
+        fuente.connect(filtro); filtro.connect(g); g.connect(master);
+        fuente.start(); fuente.stop(ctx.currentTime + 0.14);
     }
-
-    // Composición lenta: paseo aleatorio sereno por la escala.
-    let pasosMusica = 0;
-    function pasoMusica() {
-        if (!audio || !sonidoActivo || document.hidden) return;
-        pasosMusica++;
-        const salto = [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)];
-        gradoActual = Math.max(0, Math.min(9, gradoActual + salto));
-        const vol = intensidad === 'inmersivo' ? 0.36 : 0.26;
-        koto(gradoActual, vol);
-        if (intensidad === 'inmersivo' && Math.random() < 0.4) {
-            koto(gradoActual - 5, vol * 0.55, audio.ctx.currentTime + 0.9);
-        }
-        if (pasosMusica % 6 === 0) flauta(gradoActual, intensidad === 'inmersivo' ? 0.12 : 0.09);
+    function golpeSello() {
+        if (!audio || !sonidoActivo) return;
+        const { ctx, reverb } = audio;
+        const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = 82;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.5, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.7);
+        osc.connect(g); g.connect(master); g.connect(reverb);
+        osc.start(); osc.stop(ctx.currentTime + 0.75);
     }
-
-    function fijarIntensidad(nombre) {
-        if (!S.intensidadValida(nombre)) nombre = 'silencio';
-        intensidad = nombre;
-        sonidoActivo = nombre !== 'silencio';
-        $('intensidad').value = nombre;
-        const btn = $('btn-sonido');
-        btn.setAttribute('aria-pressed', String(sonidoActivo));
-        btn.textContent = sonidoActivo ? '🔊 Sonido' : '🔇 Sonido';
-        clearInterval(campanaTimer);
-        clearInterval(musicaTimer);
-        if (!sonidoActivo) {
-            if (audio) {
-                audio.maestro.gain.cancelScheduledValues(audio.ctx.currentTime);
-                audio.maestro.gain.linearRampToValueAtTime(0.0, audio.ctx.currentTime + 1.2);
-            }
-            return;
+    let gradoKoto = 4;
+    function programarKoto() {
+        clearTimeout(kotoTimer);
+        if (!sonidoActivo) return;
+        kotoTimer = setTimeout(() => {
+            gradoKoto = Math.max(0, Math.min(9, gradoKoto + [ -2, -1, 1, 2 ][Math.floor(Math.random() * 4)]));
+            notaKoto(gradoKoto, 0.07);
+            programarKoto();
+        }, 9000 + Math.random() * 9000); // una nota cada tanto, casi un recuerdo
+    }
+    function fijarSonido(activo) {
+        sonidoActivo = activo;
+        $('btn-sonido').textContent = activo ? '🔊' : '🔇';
+        $('btn-sonido').setAttribute('aria-pressed', String(activo));
+        if (audio) {
+            audio.ctx.resume();
+            master.gain.cancelScheduledValues(audio.ctx.currentTime);
+            master.gain.linearRampToValueAtTime(activo ? 0.04 : 0, audio.ctx.currentTime + 2.5);
         }
+        if (fuegoGain && audio) {
+            fuegoGain.gain.linearRampToValueAtTime(
+                actual === 'fuego' && activo ? 0.05 : 0, audio.ctx.currentTime + 3);
+        }
+        programarKoto();
+    }
+    $('btn-sonido').addEventListener('click', () => {
         if (!audio) audio = crearAudio();
-        if (!audio) return;
-        audio.ctx.resume();
-        audio.maestro.gain.cancelScheduledValues(audio.ctx.currentTime);
-        audio.maestro.gain.linearRampToValueAtTime(S.INTENSIDADES[nombre], audio.ctx.currentTime + 2.2);
-        campana(0.09);
-        pasoMusica();
-        musicaTimer = setInterval(pasoMusica, intensidad === 'inmersivo' ? 2600 : 3400);
-        campanaTimer = setInterval(() => { if (!document.hidden) campana(0.06); }, 45000);
-    }
-    function fijarSonido(activo) { fijarIntensidad(activo ? 'suave' : 'silencio'); }
-    $('btn-sonido').addEventListener('click', () => fijarSonido(!sonidoActivo));
-    $('intensidad').addEventListener('change', (e) => fijarIntensidad(e.target.value));
+        fijarSonido(!sonidoActivo);
+    });
     document.addEventListener('visibilitychange', () => {
         if (!audio) return;
-        if (document.hidden) audio.ctx.suspend();
-        else if (sonidoActivo) audio.ctx.resume();
+        if (document.hidden) audio.ctx.suspend(); else if (sonidoActivo) audio.ctx.resume();
     });
 
-    // ---------- Modo tranquilo ----------
-    const btnCalma = $('btn-calma');
-    function fijarCalma(activo) {
-        tranquilo = activo;
-        document.body.classList.toggle('tranquilo', activo);
-        btnCalma.setAttribute('aria-pressed', String(activo));
-        crearParticulas();
-    }
-    btnCalma.addEventListener('click', () => fijarCalma(!tranquilo));
-    if (tranquilo) fijarCalma(true);
-    let destinoPuerta = 'respiracion';
-    $('entrar-sonido').addEventListener('click', () => {
-        fijarIntensidad('inmersivo');
-        document.getElementById(destinoPuerta).scrollIntoView({ behavior: tranquilo ? 'auto' : 'smooth' });
-    });
-
-    // ---------- Respiración ----------
-    let respirando = false;
-    let inicioRespiro = 0;
-    let respiraciones = 0;
-    let faseAnterior = '';
-    let rafRespiro = null;
-    const circulo = $('circulo-luz');
-    const faseEl = $('fase-respiracion');
-
-    function pasoRespiro(t) {
-        if (!respirando) return;
-        const ritmo = $('ritmo').value;
-        const transcurrido = (t - inicioRespiro) / 1000;
-        const fase = S.faseEn(ritmo, transcurrido);
-        if (fase.nombre !== faseAnterior) {
-            if (fase.nombre === 'inhala' && faseAnterior) {
-                respiraciones++;
-                $('contador-respiraciones').textContent = respiraciones;
-            }
-            faseAnterior = fase.nombre;
-            faseEl.textContent = fase.nombre + '…';
-            const dur = fase.total;
-            circulo.style.transitionDuration = tranquilo ? '0s' : dur + 's';
-            circulo.style.transform = fase.nombre === 'inhala'
-                ? 'scale(1.25)'
-                : fase.nombre === 'sostén' ? 'scale(1.25)' : 'scale(0.72)';
-            if (fase.nombre === 'sostén') circulo.style.transform = 'scale(1.25)';
+    // ---------- Typewriter respiratorio ----------
+    async function escribir(el, texto) {
+        if (reducido) { el.textContent = texto; return; }
+        el.textContent = '';
+        for (const caracter of texto) {
+            el.textContent += caracter;
+            let pausa = 55 + Math.random() * 15; // 55–70 ms, como a mano
+            if (caracter === ',' || caracter === ';') pausa = 340;
+            if (caracter === '.' || caracter === ':') pausa = 520;
+            await espera(pausa);
         }
-        rafRespiro = requestAnimationFrame(pasoRespiro);
     }
-    $('btn-respirar').addEventListener('click', () => {
-        respirando = !respirando;
-        $('btn-respirar').textContent = respirando ? 'Descansar' : 'Empezar a respirar';
-        if (respirando) {
-            inicioRespiro = performance.now();
-            faseAnterior = '';
-            rafRespiro = requestAnimationFrame(pasoRespiro);
-        } else {
-            cancelAnimationFrame(rafRespiro);
-            faseEl.textContent = 'descansa…';
-            circulo.style.transitionDuration = tranquilo ? '0s' : '2s';
-            circulo.style.transform = 'scale(0.9)';
+
+    // ---------- Estaciones: fade cruzado, nunca cortes ----------
+    const CLAVES = S.ESTACIONES_RITO.map((e) => e.clave);
+    let actual = 'umbral';
+    const puntos = document.querySelector('.puntos');
+    CLAVES.forEach((clave) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.clave = clave;
+        b.textContent = S.ESTACIONES_RITO.find((e) => e.clave === clave).nombre.replace('El ', '').replace('La ', '');
+        if (sellos.includes(clave)) b.classList.add('sellado');
+        b.addEventListener('click', () => irA(clave));
+        puntos.appendChild(b);
+    });
+    function marcarPuntos() {
+        puntos.querySelectorAll('button').forEach((b) => {
+            b.setAttribute('aria-current', String(b.dataset.clave === actual));
+            b.classList.toggle('sellado', sellos.includes(b.dataset.clave));
+        });
+        $('btn-sello').classList.toggle('sellado', sellos.includes(actual));
+        $('btn-siguiente').textContent =
+            actual === 'sello' ? 'volver al umbral' : 'seguir →';
+        if (fuegoGain && audio) {
+            fuegoGain.gain.linearRampToValueAtTime(
+                actual === 'fuego' && sonidoActivo ? 0.05 : 0, audio.ctx.currentTime + 3);
         }
+    }
+    async function irA(clave) {
+        if (clave === actual || !CLAVES.includes(clave)) return;
+        const saliente = document.querySelector('.estacion[data-clave="' + actual + '"]');
+        const entrante = document.querySelector('.estacion[data-clave="' + clave + '"]');
+        saliente.classList.add('saliendo');
+        susurroPapel();
+        await espera(reducido ? 500 : 1400);
+        saliente.hidden = true; saliente.classList.remove('saliendo', 'activa');
+        entrante.hidden = false; entrante.classList.add('activa', 'saliendo');
+        actual = clave; ponerFondo(clave); marcarPuntos();
+        requestAnimationFrame(() => entrante.classList.remove('saliendo'));
+        window.scrollTo({ top: 0, behavior: reducido ? 'auto' : 'smooth' });
+        if (clave !== 'silencio') iniciarIntrospeccion(clave);
+        if (clave === 'fuego') pintarFaroles();
+        if (clave === 'palabra') pintarDiario();
+        if (clave === 'sello') $('frase-salida').textContent = S.fraseSalida(new Date());
+        reiniciarPausa();
+    }
+    $('btn-siguiente').addEventListener('click', () => {
+        const i = CLAVES.indexOf(actual);
+        irA(CLAVES[(i + 1) % CLAVES.length]);
     });
 
-    // ---------- Estanque ----------
-    const estanque = $('lienzo-estanque');
-    const ctxE = estanque.getContext('2d');
+    // ---------- El sello: un gesto, sin recompensa ----------
+    $('btn-sello').addEventListener('click', () => {
+        const btn = $('btn-sello');
+        btn.classList.add('presionado');
+        if (navigator.vibrate) navigator.vibrate([15]);
+        golpeSello();
+        sellos = S.presionarSello(sellos, actual);
+        guardar('sellos', sellos);
+        setTimeout(() => { btn.classList.remove('presionado'); marcarPuntos(); }, 380);
+    });
+
+    // ---------- Introspección: leer → respirar → pregunta → oración ----------
+    // Una sola cosa a la vez, con 2 s de vacío entre apariciones.
+    const introspeccionesHechas = new Set();
+    async function iniciarIntrospeccion(clave) {
+        const caja = document.querySelector('[data-introspeccion="' + clave + '"]');
+        if (!caja || introspeccionesHechas.has(clave)) return;
+        introspeccionesHechas.add(clave);
+        const v = S.versiculoEstacion(clave);
+        if (!v) return;
+        caja.innerHTML = '';
+        const paso = document.createElement('div'); paso.className = 'paso';
+        const texto = document.createElement('blockquote'); texto.className = 'versiculo';
+        const ref = document.createElement('p'); ref.className = 'referencia'; ref.textContent = v.referencia;
+        paso.append(texto, ref); caja.appendChild(paso);
+        await escribir(texto, v.texto);
+        await espera(VACIO);
+        // Respirar con la frase: inhala la primera mitad, exhala la segunda
+        const respiro = document.createElement('div'); respiro.className = 'paso';
+        respiro.innerHTML = '<p class="pregunta"></p>';
+        caja.appendChild(respiro);
+        const frase = respiro.querySelector('.pregunta');
+        frase.textContent = 'inhala… «' + v.inhala + '»';
+        await espera(reducido ? 600 : 4000);
+        frase.textContent = 'exhala… «' + v.exhala + '»';
+        await espera(VACIO);
+        // Pregunta al alma, con respuesta privada opcional
+        const pregunta = document.createElement('div'); pregunta.className = 'paso';
+        const pq = document.createElement('p'); pq.className = 'pregunta'; pq.textContent = v.pregunta;
+        const area = document.createElement('textarea');
+        area.className = 'respuesta'; area.maxLength = S.MAX_RESPUESTA;
+        area.placeholder = 'Si quieres, escríbelo aquí. Solo tú lo verás.';
+        area.setAttribute('aria-label', 'Tu reflexión privada');
+        const btnGuardar = document.createElement('button');
+        btnGuardar.type = 'button'; btnGuardar.className = 'sereno'; btnGuardar.textContent = 'guardar en mi diario';
+        const aviso = document.createElement('p'); aviso.className = 'nota'; aviso.setAttribute('aria-live', 'polite');
+        area.addEventListener('input', () => {
+            area.classList.remove('seca');
+            clearTimeout(area._seca);
+            area._seca = setTimeout(() => area.classList.add('seca'), 3000); // la tinta se seca
+        });
+        btnGuardar.addEventListener('click', () => {
+            if (!area.value.trim()) { aviso.textContent = 'El silencio también es respuesta.'; return; }
+            diario = S.agregarDiario(diario, v.id, area.value, new Date().toISOString());
+            guardar('diario', diario); area.value = '';
+            aviso.textContent = 'Guardado en tu diario del alma.';
+            pintarDiario();
+        });
+        pregunta.append(pq, area, btnGuardar, aviso); caja.appendChild(pregunta);
+        await espera(VACIO);
+        // Oración breve, o silencio
+        const oracion = document.createElement('div'); oracion.className = 'paso';
+        const po = document.createElement('p'); po.className = 'oracion'; po.textContent = v.oracion;
+        const btnFav = document.createElement('button');
+        btnFav.type = 'button'; btnFav.className = 'sereno';
+        const pintarFav = () => {
+            btnFav.textContent = favoritos.includes(v.id) ? '♥ guardado' : '♡ guardar este versículo';
+            btnFav.setAttribute('aria-pressed', String(favoritos.includes(v.id)));
+        };
+        btnFav.addEventListener('click', () => {
+            favoritos = S.alternarFavorito(favoritos, v.id);
+            guardar('favoritos', favoritos); pintarFav(); pintarDiario();
+        });
+        pintarFav();
+        oracion.append(po, btnFav); caja.appendChild(oracion);
+    }
+
+    // ---------- Versículo de hoy: según la hora y la estación ----------
+    let desplazamiento = 0;
+    let versiculoHoy = S.versiculoSegunMomento(ahora, 0);
+    function pintarVersiculoDia() {
+        versiculoHoy = S.versiculoSegunMomento(new Date(), desplazamiento);
+        $('vd-texto').textContent = versiculoHoy.texto;
+        $('vd-referencia').textContent = versiculoHoy.referencia;
+        $('vd-pregunta').textContent = versiculoHoy.pregunta;
+        const fav = favoritos.includes(versiculoHoy.id);
+        $('btn-favorito-dia').textContent = fav ? '♥ Guardado' : '♡ Guardar';
+        $('btn-favorito-dia').setAttribute('aria-pressed', String(fav));
+    }
+    $('btn-otro-versiculo').addEventListener('click', () => { desplazamiento += 1; pintarVersiculoDia(); notaKoto(6, 0.06); });
+    $('btn-favorito-dia').addEventListener('click', () => {
+        favoritos = S.alternarFavorito(favoritos, versiculoHoy.id);
+        guardar('favoritos', favoritos); pintarVersiculoDia();
+    });
+
+    // ---------- Tres puertas: entrar según cómo se llega ----------
+    document.querySelectorAll('[data-puerta]').forEach((b) => {
+        b.addEventListener('click', async () => {
+            const p = S.puerta(b.dataset.puerta);
+            if (!p) return;
+            const v = S.versiculoPorId(p.versiculoId);
+            $('puerta-mensaje').textContent = p.bienvenida + ' «' + v.texto + '» — ' + v.referencia;
+            notaKoto(4, 0.08);
+            await espera(reducido ? 600 : 2600);
+            irA(p.destino);
+        });
+    });
+
+    // ---------- Umbral: encender la luz y respirar tres ciclos ----------
+    async function respirarUmbral() {
+        const circulo = $('circulo-umbral'), fase = $('fase-umbral');
+        for (let ciclo = 0; ciclo < 3; ciclo++) {
+            fase.textContent = 'inhala…';
+            circulo.classList.add('inhalando');
+            await espera(4000);
+            fase.textContent = 'exhala…';
+            circulo.classList.remove('inhalando');
+            await espera(4000);
+        }
+        fase.textContent = '';
+        await espera(VACIO);
+        pintarVersiculoDia();
+        $('bloque-versiculo-dia').hidden = false;
+    }
+    $('btn-encender').addEventListener('click', async () => {
+        if (navigator.vibrate) navigator.vibrate([15]);
+        if (!audio) audio = crearAudio();
+        fijarSonido(true); // el gesto enciende luz y sonido a la vez
+        guardar('ultima-visita', new Date().toISOString());
+        const umbral = $('umbral-inicial');
+        // Eco de la última visita: la luz tarda 1 s más en encenderse
+        await espera(saludo ? 1000 : 0);
+        umbral.classList.add('apagandose');
+        $('habitacion').hidden = false;
+        document.body.classList.add('encendido');
+        ponerFondo('umbral'); marcarPuntos();
+        setTimeout(() => { umbral.hidden = true; }, reducido ? 600 : 3600);
+        reiniciarPausa();
+        respirarUmbral();
+    });
+
+    // ---------- Estanque: ondas que se disuelven en 6 s ----------
+    const lienzo = $('lienzo-estanque');
+    const ctxE = lienzo.getContext('2d');
     let ondas = [];
-    let objetivoKoi = null;
-    const kois = Array.from({ length: 5 }, (_, i) => ({
-        x: 0.2 + i * 0.15, y: 0.3 + (i % 3) * 0.2, angulo: i * 1.3,
-        velocidad: 0.00035 + i * 0.00006, color: ['#e8833a', '#f3ede0', '#d95f43', '#f0b35e', '#e8e2d4'][i],
-        mancha: i % 2 === 0, fase: i * 2.1
-    }));
-    let hojas = Array.from({ length: 7 }, () => ({
-        x: Math.random(), y: Math.random(), r: 5 + Math.random() * 7, fase: Math.random() * 6
-    }));
     function dimensionarEstanque() {
-        const rect = estanque.getBoundingClientRect();
-        estanque.width = rect.width * devicePixelRatio;
-        estanque.height = rect.height * devicePixelRatio;
+        const r = lienzo.getBoundingClientRect();
+        lienzo.width = Math.max(280, r.width); lienzo.height = 300;
     }
-    dimensionarEstanque();
-    window.addEventListener('resize', dimensionarEstanque);
-    estanque.addEventListener('pointerdown', (e) => {
-        const rect = estanque.getBoundingClientRect();
-        ondas.push({
-            x: (e.clientX - rect.left) * devicePixelRatio,
-            y: (e.clientY - rect.top) * devicePixelRatio,
-            r: 4, alfa: tranquilo ? 0.35 : 0.65
-        });
-        objetivoKoi = { x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height };
-        if (sonidoActivo) koto(gradoActual + 2, 0.18);
+    dimensionarEstanque(); window.addEventListener('resize', dimensionarEstanque);
+    lienzo.addEventListener('pointerdown', (e) => {
+        const r = lienzo.getBoundingClientRect();
+        ondas.push({ x: e.clientX - r.left, y: e.clientY - r.top, inicio: performance.now() });
+        notaKoto(7, 0.05);
     });
-    function animarEstanque(t) {
+    (function animarEstanque() {
         requestAnimationFrame(animarEstanque);
-        if (document.hidden) return;
-        const w = estanque.width, h = estanque.height;
-        ctxE.clearRect(0, 0, w, h);
-        // Hojas que flotan
-        for (const hoja of hojas) {
-            const x = hoja.x * w + Math.sin(t / 2400 + hoja.fase) * 8 * devicePixelRatio;
-            const y = hoja.y * h + Math.cos(t / 3000 + hoja.fase) * 5 * devicePixelRatio;
-            ctxE.fillStyle = 'rgba(107,127,94,0.55)';
-            ctxE.beginPath();
-            ctxE.ellipse(x, y, hoja.r * devicePixelRatio, hoja.r * 0.55 * devicePixelRatio, hoja.fase, 0, Math.PI * 2);
-            ctxE.fill();
-        }
-        // Koi que nadan y se acercan al toque
-        for (const koi of kois) {
-            const meta = objetivoKoi || { x: 0.5 + Math.sin(t / 9000 + koi.fase) * 0.32, y: 0.5 + Math.cos(t / 11000 + koi.fase) * 0.3 };
-            const dx = meta.x - koi.x, dy = meta.y - koi.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist > 0.035) {
-                const deseado = Math.atan2(dy, dx);
-                let giro = deseado - koi.angulo;
-                while (giro > Math.PI) giro -= Math.PI * 2;
-                while (giro < -Math.PI) giro += Math.PI * 2;
-                koi.angulo += giro * 0.03;
-                const paso = (tranquilo ? 0.35 : 1) * koi.velocidad * Math.min(1, dist * 4);
-                koi.x += Math.cos(koi.angulo) * paso;
-                koi.y += Math.sin(koi.angulo) * paso;
-            }
-            const kx = koi.x * w, ky = koi.y * h;
-            const largo = 34 * devicePixelRatio;
-            ctxE.save();
-            ctxE.translate(kx, ky);
-            ctxE.rotate(koi.angulo);
-            ctxE.fillStyle = koi.color;
-            ctxE.globalAlpha = 0.92;
-            ctxE.beginPath();
-            ctxE.ellipse(0, 0, largo / 2, largo / 5.2, 0, 0, Math.PI * 2);
-            ctxE.fill();
-            const ondulacion = Math.sin(t / 180 + koi.fase) * 0.35;
-            ctxE.beginPath();
-            ctxE.moveTo(-largo / 2, 0);
-            ctxE.lineTo(-largo * 0.78, -largo * 0.22 + ondulacion * largo * 0.2);
-            ctxE.lineTo(-largo * 0.78, largo * 0.22 + ondulacion * largo * 0.2);
-            ctxE.closePath();
-            ctxE.fill();
-            if (koi.mancha) {
-                ctxE.fillStyle = 'rgba(217,95,67,0.85)';
-                ctxE.beginPath();
-                ctxE.ellipse(largo * 0.12, -largo * 0.05, largo * 0.16, largo * 0.1, 0.4, 0, Math.PI * 2);
-                ctxE.fill();
-            }
-            ctxE.restore();
-            ctxE.globalAlpha = 1;
-        }
-        // Ondas que se aquietan
-        ondas = ondas.filter((o) => o.alfa > 0.01);
+        if (actual !== 'agua' || document.hidden) return;
+        ctxE.clearRect(0, 0, lienzo.width, lienzo.height);
+        const t = performance.now();
+        ondas = ondas.filter((o) => t - o.inicio < 6000);
         for (const o of ondas) {
-            o.r += (tranquilo ? 0.5 : 1.15) * devicePixelRatio;
-            o.alfa *= 0.986;
-            for (let i = 0; i < 3; i++) {
-                ctxE.strokeStyle = 'rgba(255,253,248,' + (o.alfa * (1 - i * 0.3)) + ')';
-                ctxE.lineWidth = 1.6 * devicePixelRatio;
-                ctxE.beginPath();
-                ctxE.arc(o.x, o.y, Math.max(o.r - i * 14 * devicePixelRatio, 1), 0, Math.PI * 2);
-                ctxE.stroke();
+            const edad = (t - o.inicio) / 1000;
+            for (let anillo = 0; anillo < 3; anillo++) {
+                const radio = 8 + edad * 34 - anillo * 16;
+                if (radio < 2) continue;
+                ctxE.beginPath(); ctxE.arc(o.x, o.y, radio, 0, Math.PI * 2);
+                ctxE.strokeStyle = 'rgba(232,220,200,' + Math.max(0, 0.4 - edad * 0.07 - anillo * 0.1).toFixed(3) + ')';
+                ctxE.lineWidth = 1.4; ctxE.stroke();
             }
         }
-    }
-    requestAnimationFrame(animarEstanque);
+    })();
 
-    // ---------- Faroles (solo en este dispositivo) ----------
-    const CLAVE = 'santuario-faroles-v1';
-    let memoria = [];
-    function cargarFaroles() {
-        try {
-            const crudo = localStorage.getItem(CLAVE);
-            return S.sanearFaroles(crudo ? JSON.parse(crudo) : []);
-        } catch (e) { return memoria; }
-    }
-    function guardarFaroles(faroles) {
-        memoria = faroles;
-        try { localStorage.setItem(CLAVE, JSON.stringify(faroles)); } catch (e) { /* memoria */ }
-    }
-    let faroles = cargarFaroles();
-    const selectorVersiculoFarol = $('versiculo-farol');
+    // ---------- Faroles de oración y regalo ----------
+    const selectorFarol = $('versiculo-farol');
     S.VERSICULOS.forEach((v) => {
-        const opcion = document.createElement('option');
-        opcion.value = v.id;
-        opcion.textContent = v.referencia + ' · ' + v.tema;
-        selectorVersiculoFarol.appendChild(opcion);
+        const op = document.createElement('option');
+        op.value = v.id; op.textContent = v.referencia + ' · ' + v.tema;
+        selectorFarol.appendChild(op);
     });
-    selectorVersiculoFarol.value = 'salmo-27-1';
-
-    let farolRecienSoltado = null;
+    selectorFarol.value = 'salmo-27-1';
     function pintarFaroles() {
-        const cielo = $('cielo-faroles');
-        cielo.innerHTML = '';
-        if (!faroles.length) {
-            const p = document.createElement('p');
-            p.className = 'cielo-vacio';
-            p.textContent = 'El cielo espera tu primera luz.';
-            cielo.appendChild(p);
-            return;
-        }
-        faroles.forEach((farol, i) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'farol' + (farol.id === farolRecienSoltado ? ' soltando' : '');
-            btn.title = 'Tocar para apagar este farol';
-            btn.setAttribute('aria-label', 'Farol de oración: ' + farol.texto + ' (' + (S.versiculoPorId(farol.versiculoId) || {}).referencia + '). Tocar para apagarlo.');
-            // Posición estable derivada del índice: cielo ordenado, sin solapes graves.
-            const cols = 5;
-            const col = i % cols;
-            const fila = Math.floor(i / cols) % 3;
-            btn.style.left = (6 + col * 18 + (fila % 2) * 5) + '%';
-            btn.style.top = (12 + fila * 30) + '%';
-            btn.style.animationDelay = (i * 0.7) + 's';
-            const luz = document.createElement('span');
-            luz.className = 'luz';
-            const texto = document.createElement('span');
-            texto.className = 'texto';
-            texto.textContent = farol.texto;
-            btn.append(luz, texto);
-            btn.addEventListener('click', () => {
-                faroles = S.apagarFarol(faroles, farol.id);
-                guardarFaroles(faroles);
-                pintarFaroles();
+        const cielo = $('cielo-faroles'); cielo.innerHTML = '';
+        faroles.slice(-14).forEach((f, i) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'farol';
+            b.style.left = (10 + (i * 37) % 80) + '%';
+            b.style.top = (8 + (i * 53) % 58) + '%';
+            b.style.animationDelay = (i * 0.7) + 's';
+            b.setAttribute('aria-label', 'Apagar farol: ' + f.texto);
+            const luzEl = document.createElement('span'); luzEl.className = 'luz';
+            const txt = document.createElement('small'); txt.textContent = f.texto;
+            b.append(luzEl, txt);
+            b.addEventListener('click', () => {
+                faroles = S.apagarFarol(faroles, f.id);
+                guardar('faroles', faroles); pintarFaroles();
             });
-            cielo.appendChild(btn);
+            cielo.appendChild(b);
         });
     }
-    pintarFaroles();
     $('form-farol').addEventListener('submit', (e) => {
         e.preventDefault();
-        const input = $('texto-farol');
-        if (!input.value.trim()) return;
-        faroles = S.encenderFarol(faroles, input.value, new Date().toISOString(), selectorVersiculoFarol.value);
-        farolRecienSoltado = faroles.length ? faroles[faroles.length - 1].id : null;
-        guardarFaroles(faroles);
-        input.value = '';
-        pintarFaroles();
-        if (sonidoActivo) { campana(0.09); koto(gradoActual + 5, 0.24); }
+        const texto = $('texto-farol').value;
+        if (!texto.trim()) return;
+        faroles = S.encenderFarol(faroles, texto, new Date().toISOString(), selectorFarol.value);
+        guardar('faroles', faroles);
+        $('texto-farol').value = '';
+        pintarFaroles(); campana(329.63, 0.12, 4); notaKoto(8, 0.08);
     });
-
-    // Regalar un farol: el texto viaja en el propio enlace, sin servidor.
     $('btn-regalar').addEventListener('click', async () => {
-        const escrito = $('texto-farol').value.trim();
-        const texto = escrito || (faroles.length ? faroles[faroles.length - 1].texto : '');
-        if (!texto) {
-            $('aviso-regalar').textContent = 'Escribe primero tu oración o enciende un farol, y luego regálalo. 🏮';
-            $('texto-farol').focus();
-            return;
-        }
-        const versiculoRegalo = escrito ? selectorVersiculoFarol.value
-            : (faroles.length ? faroles[faroles.length - 1].versiculoId : selectorVersiculoFarol.value);
-        const codigo = S.codificarRegalo(texto, $('firma-farol').value, versiculoRegalo);
+        const texto = $('texto-farol').value.trim() ||
+            (faroles.length ? faroles[faroles.length - 1].texto : '');
+        if (!texto) { $('aviso-regalar').textContent = 'Escribe primero tu oración, y luego regálala.'; return; }
+        const codigo = S.codificarRegalo(texto, $('firma-farol').value, selectorFarol.value);
         const enlace = location.origin + location.pathname + '#regalo=' + codigo;
-        const mensaje = '🏮 Encendí este farol de oración por ti en el Santuario de la Calidez, con un versículo para contemplar despacio:';
         try {
-            if (navigator.share) {
-                await navigator.share({ title: 'Un farol para ti 🏮', text: mensaje, url: enlace });
-                $('aviso-regalar').textContent = 'Farol regalado. Que su luz llegue. 🌸';
-            } else {
-                await navigator.clipboard.writeText(mensaje + ' ' + enlace);
-                $('aviso-regalar').textContent = 'Enlace copiado: pégalo donde quieras regalarlo. 💌';
-            }
-        } catch (e) {
-            if (e && e.name !== 'AbortError') $('aviso-regalar').textContent = 'No se pudo compartir; inténtalo otra vez.';
-        }
+            if (navigator.share) await navigator.share({ title: 'Un farol para ti', text: 'Alguien encendió este farol por ti', url: enlace });
+            else { await navigator.clipboard.writeText(enlace); $('aviso-regalar').textContent = 'Enlace copiado: envíaselo a esa persona.'; }
+        } catch (err) { $('aviso-regalar').textContent = 'El enlace es: ' + enlace; }
     });
-
-    // Farol recibido: lo primero que ve quien llega con un regalo.
+    // Farol recibido por enlace: se ve en el umbral, encendido
     (function recibirRegalo() {
-        const coincidencia = location.hash.match(/^#regalo=([A-Za-z0-9_-]+)$/);
-        if (!coincidencia) return;
-        const regalo = S.decodificarRegalo(coincidencia[1]);
+        const m = location.hash.match(/regalo=([A-Za-z0-9_-]+)/);
+        if (!m) return;
+        const regalo = S.decodificarRegalo(m[1]);
         if (!regalo) return;
+        const v = S.versiculoPorId(regalo.versiculoId);
         $('regalo-texto').textContent = '«' + regalo.texto + '»';
-        const versiculoRecibido = S.versiculoPorId(regalo.versiculoId);
-        $('regalo-versiculo').textContent = versiculoRecibido ? '«' + versiculoRecibido.texto + '»' : '';
-        $('regalo-referencia').textContent = versiculoRecibido ? versiculoRecibido.referencia + ' · Reina-Valera 1909' : '';
+        $('regalo-versiculo').textContent = v.texto;
+        $('regalo-referencia').textContent = v.referencia;
         $('regalo-firma').textContent = regalo.firma ? '— ' + regalo.firma : '';
         $('regalo-recibido').hidden = false;
         $('btn-guardar-regalo').addEventListener('click', () => {
             faroles = S.encenderFarol(faroles, regalo.texto, new Date().toISOString(), regalo.versiculoId);
-            guardarFaroles(faroles);
-            pintarFaroles();
-            $('aviso-regalo').textContent = 'Guardado en tu cielo de faroles. 🏮 Puedes verlo en la estación de los faroles.';
-            $('btn-guardar-regalo').disabled = true;
+            guardar('faroles', faroles);
+            $('aviso-regalo').textContent = 'Guardado en tu cielo. Lo verás en El Fuego.';
         });
     })();
 
-    // ---------- Sala del silencio ----------
+    // ---------- Silencio: 60 s sin texto, salir cuando quiera ----------
     let silencioTimer = null;
-    let silencioFin = 0;
-    function terminarSilencio(completado) {
-        clearInterval(silencioTimer);
-        silencioTimer = null;
-        $('btn-salir-silencio').hidden = true;
-        document.querySelectorAll('.btn-silencio').forEach((b) => { b.hidden = false; });
-        $('reloj-silencio').textContent = completado
-            ? 'Gracias por este silencio. 🌸'
-            : 'Saliste cuando lo necesitaste. Está bien.';
-        if (completado && sonidoActivo) campana(0.14);
-    }
-    document.querySelectorAll('.btn-silencio').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const minutos = Number(btn.dataset.minutos);
-            silencioFin = Date.now() + minutos * 60000;
-            document.querySelectorAll('.btn-silencio').forEach((b) => { b.hidden = true; });
-            $('btn-salir-silencio').hidden = false;
-            const tick = () => {
-                const restante = Math.max(0, silencioFin - Date.now());
-                const m = Math.floor(restante / 60000);
-                const s = Math.floor((restante % 60000) / 1000);
-                $('reloj-silencio').textContent = m + ':' + String(s).padStart(2, '0') + ' de silencio';
-                if (restante <= 0) terminarSilencio(true);
-            };
-            tick();
-            silencioTimer = setInterval(tick, 500);
-        });
+    $('btn-silencio').addEventListener('click', async () => {
+        const circulo = $('circulo-silencio'), fase = $('fase-silencio');
+        $('btn-silencio').hidden = true;
+        $('nota-silencio').hidden = true;
+        const fin = Date.now() + 60000;
+        let inhalando = false;
+        const latir = () => {
+            inhalando = !inhalando;
+            circulo.classList.toggle('inhalando', inhalando);
+            fase.textContent = inhalando ? 'inhala…' : 'exhala…';
+        };
+        latir();
+        silencioTimer = setInterval(() => {
+            if (Date.now() >= fin) {
+                clearInterval(silencioTimer);
+                fase.textContent = '';
+                campana(196, 0.14, 6);
+                $('btn-silencio').hidden = false;
+                $('nota-silencio').hidden = false;
+                $('nota-silencio').textContent = 'El silencio también te espera.';
+                iniciarIntrospeccion('silencio');
+                return;
+            }
+            latir();
+        }, 4000);
     });
-    $('btn-salir-silencio').addEventListener('click', () => terminarSilencio(false));
 
-    // ---------- Tarjeta de cierre ----------
-    function dibujarTarjeta() {
-        const c = document.createElement('canvas');
-        c.width = 1200; c.height = 1500;
+    // ---------- Diario del alma y favoritos ----------
+    function pintarDiario() {
+        const lf = $('lista-favoritos'), ld = $('lista-diario');
+        if (!lf || !ld) return;
+        lf.innerHTML = ''; ld.innerHTML = '';
+        favoritos.forEach((id) => {
+            const v = S.versiculoPorId(id);
+            const div = document.createElement('div'); div.className = 'entrada';
+            div.innerHTML = '<p></p><span class="referencia"></span> ';
+            div.querySelector('p').textContent = '«' + v.texto + '»';
+            div.querySelector('.referencia').textContent = v.referencia;
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = 'quitar';
+            b.addEventListener('click', () => {
+                favoritos = S.alternarFavorito(favoritos, id);
+                guardar('favoritos', favoritos); pintarDiario(); pintarVersiculoDia();
+            });
+            div.appendChild(b); lf.appendChild(div);
+        });
+        diario.slice().reverse().forEach((e) => {
+            const v = S.versiculoPorId(e.versiculoId);
+            const div = document.createElement('div'); div.className = 'entrada';
+            div.innerHTML = '<span class="referencia"></span><p></p> ';
+            div.querySelector('.referencia').textContent = v.referencia;
+            div.querySelector('p').textContent = e.respuesta;
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = 'borrar';
+            b.addEventListener('click', () => {
+                diario = S.borrarDiario(diario, e.id);
+                guardar('diario', diario); pintarDiario();
+            });
+            div.appendChild(b); ld.appendChild(div);
+        });
+        if (!favoritos.length && !diario.length) {
+            ld.innerHTML = '<p class="nota">Aún está en blanco, como una página que espera sin prisa.</p>';
+        }
+    }
+
+    // ---------- Tarjeta de hoy ----------
+    function versiculoTarjeta() {
+        if ($('tarjeta-favorito').checked && favoritos.length) return S.versiculoPorId(favoritos[favoritos.length - 1]);
+        return versiculoHoy;
+    }
+    async function crearTarjeta() {
+        const v = versiculoTarjeta();
+        const c = document.createElement('canvas'); c.width = 1200; c.height = 1500;
         const x = c.getContext('2d');
         const grad = x.createLinearGradient(0, 0, 0, 1500);
-        grad.addColorStop(0, '#fdfaf3');
-        grad.addColorStop(0.6, '#f7eedd');
-        grad.addColorStop(1, '#eef0e4');
-        x.fillStyle = grad;
-        x.fillRect(0, 0, 1200, 1500);
-        // Sol cálido
-        const sol = x.createRadialGradient(600, 430, 40, 600, 430, 320);
-        sol.addColorStop(0, 'rgba(255,248,230,1)');
-        sol.addColorStop(0.45, 'rgba(246,217,168,0.9)');
-        sol.addColorStop(1, 'rgba(217,154,61,0)');
-        x.fillStyle = sol;
-        x.beginPath(); x.arc(600, 430, 320, 0, Math.PI * 2); x.fill();
-        x.fillStyle = '#d99a3d';
-        x.font = '150px Georgia, serif';
-        x.textAlign = 'center';
-        x.fillText('温', 600, 490);
-        x.fillStyle = '#3d3830';
-        x.font = '58px Georgia, serif';
-        x.fillText('Santuario de la Calidez', 600, 700);
-        const versiculoTarjeta = ($('tarjeta-favorito').checked && favoritos.length)
-            ? S.versiculoPorId(favoritos[favoritos.length - 1]) : versiculoHoy;
-        x.fillStyle = '#6b7f5e';
-        x.font = '34px Georgia, serif';
-        x.fillText('VERSÍCULO PARA CONTEMPLAR', 600, 790);
-        x.fillStyle = '#3d3830';
-        x.font = 'italic 46px Georgia, serif';
-        const palabras = ('«' + versiculoTarjeta.texto + '»').split(' ');
-        const lineas = [];
-        let linea = '';
-        palabras.forEach((palabraSuelta) => {
-            if ((linea + ' ' + palabraSuelta).trim().length > 38) { lineas.push(linea.trim()); linea = palabraSuelta; }
-            else linea += ' ' + palabraSuelta;
-        });
-        if (linea.trim()) lineas.push(linea.trim());
-        lineas.slice(0, 6).forEach((l, i) => x.fillText(l, 600, 870 + i * 62));
-        x.fillStyle = '#9a6414';
-        x.font = '40px Georgia, serif';
-        x.fillText(versiculoTarjeta.referencia + ' · Reina-Valera 1909', 600, 870 + Math.min(lineas.length, 6) * 62 + 20);
-        let y = 870 + Math.min(lineas.length, 6) * 62 + 110;
-        if ($('incluir-farol').checked && faroles.length) {
-            x.fillStyle = '#3d3830';
-            x.font = 'italic 42px Georgia, serif';
-            const texto = '🏮 «' + faroles[faroles.length - 1].texto + '»';
-            x.fillText(texto.length > 52 ? texto.slice(0, 52) + '…' : texto, 600, y);
-            y += 90;
+        grad.addColorStop(0, '#1a120c'); grad.addColorStop(1, '#0d0a08');
+        x.fillStyle = grad; x.fillRect(0, 0, 1200, 1500);
+        const foco = x.createRadialGradient(600, 420, 60, 600, 420, 720);
+        foco.addColorStop(0, 'rgba(255,190,110,0.5)'); foco.addColorStop(1, 'rgba(255,150,70,0)');
+        x.fillStyle = foco; x.fillRect(0, 0, 1200, 1500);
+        x.textAlign = 'center'; x.fillStyle = '#c9a06a';
+        x.font = '300 34px Manrope, sans-serif';
+        x.fillText('S A N T U A R I O   D E   L A   C A L I D E Z', 600, 190);
+        x.fillStyle = '#e8dcc8'; x.font = 'italic 500 58px "Cormorant Garamond", Georgia, serif';
+        const palabras = v.texto.split(' '); let linea = '', y = 430;
+        for (const palabra of palabras) {
+            if ((linea + ' ' + palabra).length > 34) { x.fillText(linea.trim(), 600, y); y += 84; linea = ''; }
+            linea += ' ' + palabra;
         }
-        x.fillStyle = '#7a7264';
-        x.font = '34px Georgia, serif';
-        x.fillText(S.ESTACIONES[estacion].nombre + ' · ' + hoy.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }), 600, y + 60);
-        x.font = 'italic 36px Georgia, serif';
-        x.fillText('Que la calidez te acompañe. 🌸', 600, 1400);
-        return c;
+        if (linea.trim()) { x.fillText(linea.trim(), 600, y); y += 84; }
+        x.fillStyle = '#c9a06a'; x.font = '300 38px Manrope, sans-serif';
+        x.fillText(v.referencia, 600, y + 50);
+        if ($('incluir-farol').checked && faroles.length) {
+            x.fillStyle = '#e8dcc8'; x.font = 'italic 500 44px "Cormorant Garamond", Georgia, serif';
+            x.fillText('🏮 «' + faroles[faroles.length - 1].texto + '»', 600, Math.max(y + 190, 1180));
+        }
+        x.fillStyle = '#cbb99e'; x.font = 'italic 500 40px "Cormorant Garamond", Georgia, serif';
+        x.fillText(S.fraseSalida(new Date()), 600, 1380);
+        return new Promise((r) => c.toBlob(r, 'image/png'));
     }
-    $('btn-tarjeta').addEventListener('click', () => {
-        dibujarTarjeta().toBlob((blob) => {
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'santuario-calidez-' + S.claveFecha(hoy) + '.png';
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-            $('aviso-cierre').textContent = 'Tarjeta guardada. Llévala contigo.';
-        });
+    $('btn-tarjeta').addEventListener('click', async () => {
+        const blob = await crearTarjeta();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'santuario-de-la-calidez.png'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        $('aviso-cierre').textContent = 'Tarjeta guardada. Lleva la calidez contigo.';
     });
     $('btn-compartir').addEventListener('click', async () => {
-        const texto = 'Santuario de la Calidez 🌸 «' + versiculoHoy.texto + '» — ' + versiculoHoy.referencia;
+        const v = versiculoTarjeta();
+        const texto = '«' + v.texto + '» — ' + v.referencia;
         try {
-            const blob = await new Promise((res) => dibujarTarjeta().toBlob(res));
-            const archivo = new File([blob], 'santuario-calidez.png', { type: 'image/png' });
+            const blob = await crearTarjeta();
+            const archivo = new File([blob], 'santuario-de-la-calidez.png', { type: 'image/png' });
             if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
                 await navigator.share({ files: [archivo], text: texto });
             } else if (navigator.share) {
-                await navigator.share({ text: texto });
+                await navigator.share({ title: 'Santuario de la Calidez', text: texto, url: location.href });
             } else {
-                await navigator.clipboard.writeText(texto);
-                $('aviso-cierre').textContent = 'Texto copiado para compartir.';
+                await navigator.clipboard.writeText(texto + ' ' + location.href);
+                $('aviso-cierre').textContent = 'Copiado para compartir.';
             }
-        } catch (e) {
-            if (e && e.name !== 'AbortError') $('aviso-cierre').textContent = 'No se pudo compartir; descarga la tarjeta.';
-        }
+        } catch (e) { /* compartir cancelado: silencio amable */ }
     });
 
-    // ---------- Parallax vivo y estela de luz ----------
-    const fondos = document.querySelectorAll('.estacion');
-    if (!tranquilo) {
-        let tickParallax = false;
-        window.addEventListener('scroll', () => {
-            if (tickParallax) return;
-            tickParallax = true;
-            requestAnimationFrame(() => {
-                tickParallax = false;
-                if (tranquilo) return;
-                fondos.forEach((sec) => {
-                    const r = sec.getBoundingClientRect();
-                    if (r.bottom < 0 || r.top > window.innerHeight) return;
-                    const avance = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight;
-                    sec.style.setProperty('--py', (avance * -26).toFixed(1) + 'px');
-                });
-            });
-        }, { passive: true });
-        fondos.forEach((sec) => {
-            sec.addEventListener('pointermove', (e) => {
-                if (tranquilo) return;
-                const r = sec.getBoundingClientRect();
-                const x = (e.clientX - r.left) / r.width - 0.5;
-                const y = (e.clientY - r.top) / r.height - 0.5;
-                sec.style.setProperty('--px', (x * -16).toFixed(1) + 'px');
-            }, { passive: true });
-        });
-    }
-
-    const lienzoEstela = $('estela');
-    const ctxEstela = lienzoEstela.getContext('2d');
-    let estela = [];
-    function dimensionarEstela() {
-        lienzoEstela.width = window.innerWidth;
-        lienzoEstela.height = window.innerHeight;
-    }
-    dimensionarEstela();
-    window.addEventListener('resize', dimensionarEstela);
-    function sembrarLuz(x, y, cantidad) {
-        if (tranquilo) return;
-        for (let i = 0; i < (cantidad || 3); i++) {
-            estela.push({
-                x: x + (Math.random() - 0.5) * 26,
-                y: y + (Math.random() - 0.5) * 26,
-                r: 2 + Math.random() * 4.5,
-                vx: (Math.random() - 0.5) * 0.7,
-                vy: estacion === 'verano' ? -0.25 - Math.random() * 0.5 : 0.3 + Math.random() * 0.6,
-                vida: 1,
-                giro: Math.random() * Math.PI
-            });
+    // ---------- Reflexión, solo versículo, salir ----------
+    $('btn-reflexion').addEventListener('click', () => {
+        const activo = document.body.classList.toggle('reflexion');
+        $('btn-reflexion').setAttribute('aria-pressed', String(activo));
+        if (activo && audio && sonidoActivo) {
+            // Silencio salvo el versículo: el pad baja a casi nada
+            master.gain.linearRampToValueAtTime(0.012, audio.ctx.currentTime + 2);
+        } else if (audio && sonidoActivo) {
+            master.gain.linearRampToValueAtTime(0.04, audio.ctx.currentTime + 2);
         }
-        if (estela.length > 240) estela = estela.slice(-240);
-    }
-    let ultimoToque = 0;
-    window.addEventListener('pointermove', (e) => {
-        const ahora = performance.now();
-        if (ahora - ultimoToque < 40) return;
-        ultimoToque = ahora;
-        sembrarLuz(e.clientX, e.clientY, 2);
-    }, { passive: true });
-    window.addEventListener('pointerdown', (e) => sembrarLuz(e.clientX, e.clientY, 10), { passive: true });
-    function animarEstela() {
-        requestAnimationFrame(animarEstela);
-        if (document.hidden) return;
-        ctxEstela.clearRect(0, 0, lienzoEstela.width, lienzoEstela.height);
-        estela = estela.filter((p) => p.vida > 0.02);
-        for (const p of estela) {
-            p.x += p.vx + Math.sin(p.giro) * 0.4;
-            p.y += p.vy;
-            p.giro += 0.03;
-            p.vida *= 0.965;
-            ctxEstela.globalAlpha = p.vida * 0.85;
-            ctxEstela.fillStyle = COLORES[S.ESTACIONES[estacion].particula];
-            ctxEstela.beginPath();
-            ctxEstela.ellipse(p.x, p.y, p.r, p.r * 0.55, p.giro, 0, Math.PI * 2);
-            ctxEstela.fill();
-            ctxEstela.globalAlpha = p.vida * 0.35;
-            ctxEstela.fillStyle = '#f9c86e';
-            ctxEstela.beginPath();
-            ctxEstela.arc(p.x, p.y, p.r * 1.9, 0, Math.PI * 2);
-            ctxEstela.fill();
+    });
+    $('btn-solo-versiculo').addEventListener('click', () => {
+        const v = S.versiculoEstacion(actual) || versiculoHoy;
+        $('solo-texto').textContent = v.texto;
+        $('solo-referencia').textContent = v.referencia;
+        $('solo-versiculo').hidden = false;
+        if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
         }
-        ctxEstela.globalAlpha = 1;
+    });
+    $('btn-cerrar-solo').addEventListener('click', () => {
+        $('solo-versiculo').hidden = true;
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    });
+    function salir() {
+        $('despedida-frase').textContent = S.fraseSalida(new Date());
+        $('despedida').hidden = false;
+        if (audio) master.gain.linearRampToValueAtTime(0, audio.ctx.currentTime + 3);
     }
-    requestAnimationFrame(animarEstela);
-    // El jardín responde al tacto con una lluvia breve de su estación.
-    $('jardin').addEventListener('pointerdown', (e) => sembrarLuz(e.clientX, e.clientY, 26));
-
-    // ---------- Tres puertas ----------
-    document.querySelectorAll('.puerta').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const datos = S.puerta(btn.dataset.puerta);
-            if (!datos) return;
-            document.querySelectorAll('.puerta').forEach((b) => b.classList.toggle('elegida', b === btn));
-            destinoPuerta = datos.destino;
-            const versiculoPuerta = S.versiculoPorId(datos.versiculoId);
-            $('puerta-mensaje').textContent = datos.bienvenida + (versiculoPuerta
-                ? ' «' + versiculoPuerta.texto + '» — ' + versiculoPuerta.referencia : '');
-            const destino = document.getElementById(datos.destino);
-            setTimeout(() => {
-                destino.scrollIntoView({ behavior: tranquilo ? 'auto' : 'smooth' });
-                if (btn.dataset.puerta === 'inquieta' && !respirando) $('btn-respirar').click();
-                if (btn.dataset.puerta === 'agradecida') setTimeout(() => $('texto-farol').focus({ preventScroll: true }), tranquilo ? 50 : 700);
-            }, tranquilo ? 60 : 650);
-        });
+    $('btn-salir').addEventListener('click', salir);
+    $('btn-volver-cuando').addEventListener('click', salir);
+    $('btn-quedarme').addEventListener('click', () => {
+        $('despedida').hidden = true;
+        if (audio && sonidoActivo) master.gain.linearRampToValueAtTime(0.04, audio.ctx.currentTime + 2.5);
+        reiniciarPausa();
     });
 
-    // ---------- Respiración manteniendo el dedo ----------
-    const zonaCirculo = document.querySelector('.circulo-zona');
-    let manteniendo = false;
-    zonaCirculo.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        manteniendo = true;
-        circulo.classList.add('manteniendo');
-        circulo.style.transitionDuration = tranquilo ? '0s' : '4s';
-        circulo.style.transform = 'scale(1.28)';
-        faseEl.textContent = 'inhala…';
+    // ---------- Pausa sagrada: 90 s de inactividad ----------
+    let pausaTimer = null;
+    function reiniciarPausa() {
+        clearTimeout(pausaTimer);
+        if (!document.body.classList.contains('encendido')) return;
+        pausaTimer = setTimeout(() => {
+            const v = S.versiculoEstacion(actual) || versiculoHoy;
+            $('pausa-versiculo').textContent = v.texto;
+            $('pausa-referencia').textContent = v.referencia;
+            $('pausa-sagrada').hidden = false;
+        }, 90000);
+    }
+    ['pointerdown', 'keydown', 'touchstart'].forEach((evento) =>
+        window.addEventListener(evento, () => {
+            if ($('pausa-sagrada').hidden) reiniciarPausa();
+        }, { passive: true }));
+    $('btn-sigo-aqui').addEventListener('click', () => {
+        $('pausa-sagrada').hidden = true;
+        reiniciarPausa();
     });
-    const soltarCirculo = () => {
-        if (!manteniendo) return;
-        manteniendo = false;
-        circulo.classList.remove('manteniendo');
-        circulo.style.transitionDuration = tranquilo ? '0s' : '6s';
-        circulo.style.transform = 'scale(0.72)';
-        faseEl.textContent = 'suelta…';
-        respiraciones++;
-        $('contador-respiraciones').textContent = respiraciones;
-        if (sonidoActivo) koto(gradoActual, 0.2);
-    };
-    zonaCirculo.addEventListener('pointerup', soltarCirculo);
-    zonaCirculo.addEventListener('pointerleave', soltarCirculo);
-    zonaCirculo.addEventListener('pointercancel', soltarCirculo);
 
-    // ---------- Llama que se inclina ----------
-    const llama = document.querySelector('.llama');
-    $('silencio').addEventListener('pointermove', (e) => {
-        if (tranquilo) return;
-        const r = e.currentTarget.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width - 0.5;
-        llama.style.setProperty('--inclinacion', (x * 16).toFixed(1) + 'deg');
-    }, { passive: true });
-
-    // ---------- Progreso del recorrido ----------
-    const visitadas = new Set();
-    const enlaces = document.querySelectorAll('.ruta a[data-estacion]');
-    function marcar(id) {
-        visitadas.add(id);
-        enlaces.forEach((a) => {
-            a.classList.toggle('visitada', visitadas.has(a.dataset.estacion));
-            a.classList.toggle('actual', a.dataset.estacion === id);
-        });
-        $('progreso').textContent = visitadas.size + ' de 7 estaciones';
-    }
-    if ('IntersectionObserver' in window) {
-        const obs = new IntersectionObserver((entradas) => {
-            entradas.forEach((e) => { if (e.isIntersecting) marcar(e.target.id); });
-        }, { rootMargin: '-35% 0px -50% 0px' });
-        document.querySelectorAll('.estacion').forEach((s) => obs.observe(s));
-    } else {
-        marcar('umbral');
-    }
+    ponerFondo('umbral');
+    marcarPuntos();
 })();

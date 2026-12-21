@@ -152,23 +152,23 @@
         cansada: {
             nombre: 'Cansada', destino: 'silencio', versiculoId: 'mateo-11-28',
             bienvenida: 'Ven, descansa. No tienes que hacer nada: solo estar con la luz un rato.',
-            ruta: ['silencio', 'respiracion', 'jardin', 'cierre']
+            ruta: ['silencio', 'luz', 'sello']
         },
         inquieta: {
-            nombre: 'Inquieta', destino: 'respiracion', versiculoId: 'filipenses-4-6-7',
+            nombre: 'Inquieta', destino: 'agua', versiculoId: 'filipenses-4-6-7',
             bienvenida: 'Ven, respira. Primero el aire, después el agua: la mente se aquieta sola.',
-            ruta: ['respiracion', 'estanque', 'jardin', 'silencio', 'cierre']
+            ruta: ['agua', 'silencio', 'sello']
         },
         agradecida: {
-            nombre: 'Agradecida', destino: 'faroles', versiculoId: 'salmo-103-1-2',
+            nombre: 'Agradecida', destino: 'fuego', versiculoId: 'salmo-103-1-2',
             bienvenida: 'Qué bonito llegar así. Enciende tu farol y deja tu gratitud flotando.',
-            ruta: ['faroles', 'jardin', 'respiracion', 'cierre']
+            ruta: ['fuego', 'palabra', 'sello']
         }
     };
     function puerta(clave) { return PUERTAS[clave] || null; }
     function rutaPuerta(clave) {
         const p = PUERTAS[clave];
-        return p ? p.ruta.slice() : ['umbral', 'respiracion', 'estanque', 'jardin', 'faroles', 'silencio', 'cierre'];
+        return p ? p.ruta.slice() : ESTACIONES_RITO.map((e) => e.clave);
     }
 
     // Música generada: escala miyako-bushi (in) sobre Re.
@@ -215,7 +215,7 @@
           pregunta: '¿Qué temor quieres poner hoy bajo la luz de Dios, como un farol encendido?',
           inhala: 'JEHOVÁ es mi luz y mi salvación', exhala: '¿de quién temeré?',
           oracion: 'Tú eres mi luz, Señor: enciende mi oración y aparta mi temor.' },
-        { id: 'mateo-11-28', referencia: 'Mateo 11:28', tema: 'descanso',
+        { id: 'mateo-11-28', referencia: 'Mateo 11:28', tema: 'descanso', momento: 'noche',
           texto: 'Venid a mí todos los que estáis trabajados y cargados, que yo os haré descansar.',
           pregunta: '¿Qué carga traes hoy que podrías soltar, aunque sea por este minuto, en sus manos?',
           inhala: 'Venid a mí todos los que estáis trabajados y cargados', exhala: 'que yo os haré descansar',
@@ -245,7 +245,7 @@
           pregunta: '¿Dónde necesitas escuchar hoy, como si fuera solo para ti: «yo soy contigo»?',
           inhala: 'No temas, que yo soy contigo', exhala: 'siempre te sustentaré',
           oracion: 'No desmayo, Dios mío: susténtame con tu diestra.' },
-        { id: 'lamentaciones-3-22-23', referencia: 'Lamentaciones 3:22-23', tema: 'misericordia nueva',
+        { id: 'lamentaciones-3-22-23', referencia: 'Lamentaciones 3:22-23', tema: 'misericordia nueva', momento: 'manana',
           texto: 'Es por la misericordia de Jehová que no somos consumidos, porque nunca decayeron sus misericordias. Nuevas son cada mañana; grande es tu fidelidad.',
           pregunta: '¿Qué misericordia nueva te ha alcanzado esta mañana, aunque sea pequeña?',
           inhala: 'nunca decayeron sus misericordias', exhala: 'Nuevas son cada mañana; grande es tu fidelidad',
@@ -255,7 +255,7 @@
           pregunta: '¿Qué turbación de tu corazón quieres entregar a esta paz que no es como la del mundo?',
           inhala: 'La paz os dejo, mi paz os doy', exhala: 'No se turbe vuestro corazón, ni tenga miedo',
           oracion: 'Jesús, recibo tu paz: que mi corazón no se turbe ni tema.' },
-        { id: 'salmo-19-1', referencia: 'Salmo 19:1', tema: 'creación',
+        { id: 'salmo-19-1', referencia: 'Salmo 19:1', tema: 'creación', momento: 'tarde',
           texto: 'Los cielos cuentan la gloria de Dios, y la expansión denuncia la obra de sus manos.',
           pregunta: 'Mira el jardín o el cielo un momento: ¿qué obra de sus manos te habla hoy sin palabras?',
           inhala: 'Los cielos cuentan la gloria de Dios', exhala: 'la expansión denuncia la obra de sus manos',
@@ -264,7 +264,27 @@
           texto: 'Dad gracias en todo; porque esta es la voluntad de Dios para con vosotros en Cristo Jesús.',
           pregunta: '¿Por qué cosa sencilla, incluso en medio de lo difícil, puedes dar gracias ahora?',
           inhala: 'Dad gracias en todo', exhala: 'esta es la voluntad de Dios para con vosotros en Cristo Jesús',
-          oracion: 'En todo te doy gracias, Dios, en Cristo Jesús.' }
+          oracion: 'En todo te doy gracias, Dios, en Cristo Jesús.' },
+        { id: 'salmo-143-8', referencia: 'Salmo 143:8', tema: 'mañana', momento: 'manana',
+          texto: 'Hazme oír por la mañana tu misericordia, porque en ti he confiado: hazme saber el camino por donde ande, porque a ti he alzado mi alma.',
+          pregunta: '¿Qué misericordia necesitas oír hoy antes que cualquier otra voz?',
+          inhala: 'Hazme oír por la mañana tu misericordia', exhala: 'porque a ti he alzado mi alma',
+          oracion: 'Señor, hazme oír tu misericordia y muéstrame el camino de hoy.' },
+        { id: 'juan-4-14', referencia: 'Juan 4:14', tema: 'agua viva', momento: 'tarde',
+          texto: 'Mas el que bebiere del agua que yo le daré, para siempre no tendrá sed: mas el agua que yo le daré, será en él una fuente de agua que salte para vida eterna.',
+          pregunta: '¿De qué sed vienes hoy, y qué fuente interior quieres dejar brotar?',
+          inhala: 'el que bebiere del agua que yo le daré', exhala: 'será en él una fuente de agua que salte para vida eterna',
+          oracion: 'Jesús, dame de tu agua viva y haz brotar tu fuente en mí.' },
+        { id: 'salmo-4-8', referencia: 'Salmo 4:8', tema: 'noche', momento: 'noche',
+          texto: 'En paz me acostaré, y asimismo dormiré; porque solo tú, Jehová, me harás estar confiado.',
+          pregunta: '¿Qué puedes soltar esta noche para acostarte en paz, confiando en que Él guarda?',
+          inhala: 'En paz me acostaré, y asimismo dormiré', exhala: 'solo tú, Jehová, me harás estar confiado',
+          oracion: 'En paz me acuesto, Señor: solo tú me haces estar confiado.' },
+        { id: 'salmo-91-1-2', referencia: 'Salmo 91:1-2', tema: 'abrigo', momento: 'noche',
+          texto: 'El que habita al abrigo del Altísimo, morará bajo la sombra del Omnipotente. Diré yo a Jehová: Esperanza mía, y castillo mío; mi Dios, en él confiaré.',
+          pregunta: '¿Qué significa para ti habitar, no solo visitar, el abrigo del Altísimo?',
+          inhala: 'El que habita al abrigo del Altísimo', exhala: 'morará bajo la sombra del Omnipotente',
+          oracion: 'Esperanza mía y castillo mío: en ti confiaré, Dios mío.' }
     ];
     function versiculoPorId(id) {
         return VERSICULOS.find((v) => v.id === id) || null;
@@ -280,10 +300,23 @@
         const indice = Math.abs(hash + (desplazamiento || 0)) % VERSICULOS.length;
         return VERSICULOS[indice];
     }
+    // Las siete estaciones del rito (brief de la habitación cálida).
+    const ESTACIONES_RITO = [
+        { clave: 'umbral', nombre: 'El Umbral', gesto: 'respirar', versiculoId: 'salmo-46-10' },
+        { clave: 'luz', nombre: 'La Luz', gesto: 'recibir', versiculoId: 'salmo-143-8' },
+        { clave: 'agua', nombre: 'El Agua', gesto: 'tocar', versiculoId: 'juan-4-14' },
+        { clave: 'fuego', nombre: 'El Fuego', gesto: 'encender', versiculoId: 'salmo-4-8' },
+        { clave: 'silencio', nombre: 'El Silencio', gesto: 'estar', versiculoId: 'mateo-11-28' },
+        { clave: 'palabra', nombre: 'La Palabra', gesto: 'escribir', versiculoId: 'eclesiastes-3-1' },
+        { clave: 'sello', nombre: 'El Sello', gesto: 'sellar', versiculoId: 'numeros-6-24-26' }
+    ];
     const VERSICULO_ESTACION = {
-        umbral: 'salmo-46-10', respiracion: 'genesis-2-7', estanque: 'salmo-23-2-3',
-        jardin: 'eclesiastes-3-1', faroles: 'salmo-27-1', silencio: 'mateo-11-28',
-        cierre: 'numeros-6-24-26'
+        umbral: 'salmo-46-10', luz: 'salmo-143-8', agua: 'juan-4-14',
+        fuego: 'salmo-4-8', silencio: 'mateo-11-28', palabra: 'eclesiastes-3-1',
+        sello: 'numeros-6-24-26',
+        // Alias de la versión anterior, por si algo los recuerda:
+        respiracion: 'genesis-2-7', estanque: 'salmo-23-2-3', jardin: 'eclesiastes-3-1',
+        faroles: 'salmo-27-1', cierre: 'numeros-6-24-26'
     };
     function versiculoEstacion(clave) {
         return versiculoPorId(VERSICULO_ESTACION[clave]);
@@ -327,6 +360,71 @@
         return sanearDiario(diario).filter((e) => e.id !== id);
     }
 
+
+    // ---------- La habitación: hora, regreso, sello y salida ----------
+    // El momento del día tiñe la luz y elige el versículo.
+    function momentoDelDia(fecha) {
+        const h = fecha.getHours();
+        if (h >= 5 && h < 12) return 'manana';
+        if (h >= 12 && h < 19) return 'tarde';
+        return 'noche';
+    }
+    // Temperatura de la luz según la hora real: amanecer dorado,
+    // tarde suave, noche profunda y con más contraste.
+    function temperaturaLuz(fecha) {
+        const h = fecha.getHours();
+        if (h >= 5 && h < 9) return { nombre: 'amanecer', foco: 'rgba(255,196,110,0.34)', brasa: 'rgba(190,90,40,0.20)' };
+        if (h >= 9 && h < 17) return { nombre: 'dia', foco: 'rgba(255,214,150,0.26)', brasa: 'rgba(170,95,50,0.16)' };
+        if (h >= 17 && h < 20) return { nombre: 'tarde', foco: 'rgba(255,170,95,0.30)', brasa: 'rgba(165,70,35,0.22)' };
+        return { nombre: 'noche', foco: 'rgba(255,150,75,0.22)', brasa: 'rgba(150,55,25,0.28)' };
+    }
+    function hashTexto(clave) {
+        let hash = 0;
+        for (let i = 0; i < clave.length; i++) hash = ((hash << 5) - hash + clave.charCodeAt(i)) | 0;
+        return Math.abs(hash);
+    }
+    // Versículo según la hora real y la estación del año: al volver
+    // otro día (u otro momento) la palabra es distinta. Determinista.
+    function versiculoSegunMomento(fecha, desplazamiento) {
+        const momento = momentoDelDia(fecha);
+        const estacion = estacionPorFecha(fecha);
+        const preferidos = VERSICULOS.filter((v) => v.momento === momento);
+        const bolsa = preferidos.length ? preferidos : VERSICULOS;
+        // Día del calendario: mañana será, de verdad, otra palabra.
+        const dia = Math.floor(Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()) / 86400000);
+        const semillaEstacion = { primavera: 0, verano: 1, otono: 2, invierno: 3 }[estacion] || 0;
+        const indice = Math.abs(dia + semillaEstacion + (desplazamiento || 0)) % bolsa.length;
+        return bolsa[indice];
+    }
+    // Saludo de regreso: la habitación recuerda, sin rastrear a nadie.
+    function saludoRegreso(ultimaVisitaISO, ahora) {
+        if (!ultimaVisitaISO) return null;
+        const antes = new Date(ultimaVisitaISO);
+        if (isNaN(antes.getTime())) return null;
+        if (claveFecha(antes) === claveFecha(ahora)) return null; // hoy ya estuvo: silencio amable
+        return 'Volviste. La luz te estaba esperando.';
+    }
+    const FRASES_SALIDA = [
+        'Vuelve cuando la luz esté baja.',
+        'El silencio también te espera.',
+        'La puerta queda abierta.'
+    ];
+    function fraseSalida(fecha) {
+        return FRASES_SALIDA[hashTexto(claveFecha(fecha) + '|salida') % FRASES_SALIDA.length];
+    }
+    // El sello: un gesto, no una recompensa. No suma puntos ni insignias;
+    // solo recuerda, en el dispositivo, qué estaciones fueron selladas.
+    function sanearSellos(valor) {
+        if (!Array.isArray(valor)) return [];
+        const claves = ESTACIONES_RITO.map((e) => e.clave);
+        return [...new Set(valor.filter((c) => claves.includes(c)))];
+    }
+    function presionarSello(sellos, clave) {
+        const limpios = sanearSellos(sellos);
+        if (!ESTACIONES_RITO.some((e) => e.clave === clave)) return limpios;
+        return limpios.includes(clave) ? limpios : [...limpios, clave];
+    }
+
     const api = {
         PALABRAS, ESTACIONES, RITMOS, MAX_FAROLES, MAX_TEXTO,
         estacionPorFecha, palabraDelDia, claveFecha,
@@ -335,7 +433,9 @@
         PUERTAS, puerta, rutaPuerta, ESCALA_MIYAKO, frecuenciaNota, INTENSIDADES, intensidadValida,
         VERSICULOS, versiculoPorId, versiculoDelDia, VERSICULO_ESTACION, versiculoEstacion,
         clausulasVersiculo, sanearFavoritos, alternarFavorito,
-        MAX_DIARIO, MAX_RESPUESTA, sanearDiario, agregarDiario, borrarDiario
+        MAX_DIARIO, MAX_RESPUESTA, sanearDiario, agregarDiario, borrarDiario,
+        ESTACIONES_RITO, momentoDelDia, temperaturaLuz, versiculoSegunMomento,
+        saludoRegreso, FRASES_SALIDA, fraseSalida, sanearSellos, presionarSello
     };
 
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
