@@ -60,6 +60,32 @@
       <p class="fase" id="fase-umbral" aria-live="polite">inhala…</p>
     </div>
     <div class="revelado" id="bloque-versiculo-dia" hidden>
+      <!-- «Cuéntale tu carga»: primero escuchar, después la palabra.
+           Todo ocurre en este dispositivo; nada se envía a ningún servidor. -->
+      <form id="form-carga" class="carga">
+        <p class="etiqueta">Cuéntale tu carga</p>
+        <label class="carga-pregunta" for="texto-carga">¿Qué traes hoy en el corazón?</label>
+        <textarea id="texto-carga" maxlength="600" rows="3" autocomplete="off"
+          placeholder="Escríbelo como te salga… aquí nadie te juzga."></textarea>
+        <div class="ejemplos" id="ejemplos-carga" aria-label="Ejemplos para empezar"></div>
+        <button id="btn-traer-palabra" class="principal-suave" type="submit">Traerme una palabra</button>
+        <p class="nota">Lo que escribas se escucha solo en tu dispositivo. No se envía ni se guarda, salvo que tú decidas guardarlo en tu diario.</p>
+      </form>
+      <div id="respuesta-carga" hidden aria-live="polite">
+        <p class="acogida" id="acogida-carga"></p>
+        <div class="introspeccion" id="introspeccion-carga"></div>
+        <div class="sentimientos" id="sentimientos-carga" hidden>
+          <p class="nota">Si quieres, dime con un botón cómo te sientes:</p>
+          <div class="ejemplos" id="botones-sentimientos"></div>
+        </div>
+        <div class="acciones" id="acciones-carga" hidden>
+          <button id="btn-otra-palabra" class="sereno" type="button">Otra palabra para esto</button>
+          <button id="btn-farol-carga" class="sereno" type="button">Encender un farol con esto</button>
+          <button id="btn-diario-carga" class="sereno" type="button">Guardarlo en mi diario</button>
+          <button id="btn-tarjeta-carga" class="sereno" type="button">Llevarlo a mi tarjeta</button>
+        </div>
+        <p class="nota" id="aviso-carga" aria-live="polite"></p>
+      </div>
       <p class="etiqueta">La palabra de hoy</p>
       <blockquote class="versiculo" id="vd-texto"></blockquote>
       <p class="referencia" id="vd-referencia"></p>
@@ -73,6 +99,7 @@
         <button type="button" data-puerta="cansada">cansada</button>
         <button type="button" data-puerta="inquieta">inquieta</button>
         <button type="button" data-puerta="agradecida">agradecida</button>
+        <button type="button" data-puerta="contarlo">quiero contarlo</button>
       </div>
       <p class="nota" id="puerta-mensaje" aria-live="polite"></p>
     </div>

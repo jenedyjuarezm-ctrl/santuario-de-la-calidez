@@ -163,6 +163,11 @@
             nombre: 'Agradecida', destino: 'fuego', versiculoId: 'salmo-103-1-2',
             bienvenida: 'Qué bonito llegar así. Enciende tu farol y deja tu gratitud flotando.',
             ruta: ['fuego', 'palabra', 'sello']
+        },
+        contarlo: {
+            nombre: 'Quiero contarlo', destino: 'umbral', versiculoId: 'salmo-46-10',
+            bienvenida: 'Cuéntalo como te salga. Aquí nadie te juzga: solo te escuchamos y te traemos una palabra.',
+            ruta: ['umbral', 'fuego', 'sello']
         }
     };
     function puerta(clave) { return PUERTAS[clave] || null; }
@@ -285,6 +290,123 @@
           pregunta: '¿Qué significa para ti habitar, no solo visitar, el abrigo del Altísimo?',
           inhala: 'El que habita al abrigo del Altísimo', exhala: 'morará bajo la sombra del Omnipotente',
           oracion: 'Esperanza mía y castillo mío: en ti confiaré, Dios mío.' }
+        ,
+        { id: 'salmo-55-22', referencia: 'Salmo 55:22', tema: 'carga entregada',
+          texto: 'Echa sobre Jehová tu carga, y él te sustentará; no dejará para siempre caído al justo.',
+          pregunta: '¿Qué peso concreto quieres echar hoy sobre Jehová, en vez de seguir sosteniéndolo sola?',
+          inhala: 'Echa sobre Jehová tu carga', exhala: 'y él te sustentará',
+          oracion: 'Señor, te entrego esta carga: susténtame tú.' },
+        { id: 'salmo-34-18', referencia: 'Salmo 34:18', tema: 'cercanía en el quebranto',
+          texto: 'Cercano está Jehová a los quebrantados de corazón; y salvará a los contritos de espíritu.',
+          pregunta: '¿Puedes sentir, aunque sea un poco, que Dios no está lejos de tu corazón quebrantado?',
+          inhala: 'Cercano está Jehová a los quebrantados de corazón', exhala: 'y salvará a los contritos de espíritu',
+          oracion: 'Quédate cerca, Señor: mi corazón te necesita aquí.' },
+        { id: 'mateo-5-4', referencia: 'Mateo 5:4', tema: 'consolación',
+          texto: 'Bienaventurados los que lloran: porque ellos recibirán consolación.',
+          pregunta: '¿Qué lágrima tuya necesita hoy permiso para caer, sin esconderla?',
+          inhala: 'Bienaventurados los que lloran', exhala: 'porque ellos recibirán consolación',
+          oracion: 'Consuélame, Señor, en este llanto que tú sí ves.' },
+        { id: 'salmo-147-3', referencia: 'Salmo 147:3', tema: 'heridas ligadas',
+          texto: 'El sana a los quebrantados de corazón, y liga sus heridas.',
+          pregunta: '¿Qué herida quieres dejar hoy en las manos que saben ligarla con ternura?',
+          inhala: 'El sana a los quebrantados de corazón', exhala: 'y liga sus heridas',
+          oracion: 'Sana mi corazón, Dios, y liga mis heridas despacio.' },
+        { id: 'proverbios-3-5-6', referencia: 'Proverbios 3:5-6', tema: 'dirección',
+          texto: 'Fíate de Jehová de todo tu corazón, y no estribes en tu prudencia. Reconócelo en todos tus caminos, y él enderezará tus veredas.',
+          pregunta: '¿En qué camino necesitas reconocerlo hoy, antes de decidir el siguiente paso?',
+          inhala: 'Fíate de Jehová de todo tu corazón', exhala: 'y él enderezará tus veredas',
+          oracion: 'Endereza mis veredas, Señor: en ti me fío.' },
+        { id: 'santiago-1-5', referencia: 'Santiago 1:5', tema: 'sabiduría pedida',
+          texto: 'Y si alguno de vosotros tiene falta de sabiduría, demándela a Dios, el cual da a todos abundantemente, y no zahiere; y le será dada.',
+          pregunta: '¿Qué sabiduría exacta quieres pedirle hoy, sin vergüenza de no saber?',
+          inhala: 'si alguno tiene falta de sabiduría, demándela a Dios', exhala: 'y le será dada',
+          oracion: 'Dame tu sabiduría, Dios, abundantemente y sin reproche.' },
+        { id: 'salmo-32-8', referencia: 'Salmo 32:8', tema: 'camino enseñado',
+          texto: 'Te haré entender, y te enseñaré el camino en que debes andar: sobre ti fijaré mis ojos.',
+          pregunta: '¿Qué paso pequeño se aclara cuando recuerdas que sus ojos están sobre ti?',
+          inhala: 'te enseñaré el camino en que debes andar', exhala: 'sobre ti fijaré mis ojos',
+          oracion: 'Enséñame el camino, Señor, y mírame con tu cuidado.' },
+        { id: '1-juan-1-9', referencia: '1 Juan 1:9', tema: 'perdón fiel',
+          texto: 'Si confesamos nuestros pecados, él es fiel y justo para que nos perdone nuestros pecados, y nos limpie de toda maldad.',
+          pregunta: '¿Qué quieres confesar hoy, creyendo que Él es fiel para perdonar y limpiar?',
+          inhala: 'Si confesamos nuestros pecados, él es fiel y justo', exhala: 'para que nos perdone y nos limpie de toda maldad',
+          oracion: 'Te confieso mi pecado, Señor: límpiame con tu fidelidad.' },
+        { id: 'salmo-51-10', referencia: 'Salmo 51:10', tema: 'corazón limpio',
+          texto: 'Crea en mí, oh Dios, un corazón limpio; y renueva un espíritu recto dentro de mí.',
+          pregunta: '¿Qué rincón de tu corazón quieres que Dios cree de nuevo, desde cero?',
+          inhala: 'Crea en mí, oh Dios, un corazón limpio', exhala: 'y renueva un espíritu recto dentro de mí',
+          oracion: 'Crea en mí un corazón limpio, oh Dios.' },
+        { id: 'efesios-4-32', referencia: 'Efesios 4:32', tema: 'perdonar como perdonados',
+          texto: 'Antes sed los unos con los otros benignos, misericordiosos, perdonándoos los unos a los otros, como también Dios os perdonó en Cristo.',
+          pregunta: '¿A quién necesitas mirar hoy con la misericordia con que Dios te miró a ti?',
+          inhala: 'sed los unos con los otros benignos, misericordiosos', exhala: 'como también Dios os perdonó en Cristo',
+          oracion: 'Hazme benigna y misericordiosa, Señor, como tú conmigo.' },
+        { id: 'deuteronomio-31-8', referencia: 'Deuteronomio 31:8', tema: 'nunca desamparada',
+          texto: 'Y Jehová es el que va delante de ti; él será contigo, no te dejará, ni te desamparará; no temas, ni te intimides.',
+          pregunta: '¿Dónde necesitas recordar hoy que Él va delante de ti, y no detrás?',
+          inhala: 'Jehová es el que va delante de ti; él será contigo', exhala: 'no te dejará, ni te desamparará',
+          oracion: 'Ve delante de mí, Señor, y no me desampares.' },
+        { id: 'salmo-27-10', referencia: 'Salmo 27:10', tema: 'recogida por Dios',
+          texto: 'Aunque mi padre y mi madre me dejaran, Jehová con todo me recogerá.',
+          pregunta: '¿Qué abandono o ausencia quieres dejar hoy en los brazos que recogen?',
+          inhala: 'Aunque mi padre y mi madre me dejaran', exhala: 'Jehová con todo me recogerá',
+          oracion: 'Recógeme, Jehová, cuando me sienta dejada.' },
+        { id: 'jeremias-17-14', referencia: 'Jeremías 17:14', tema: 'sanidad pedida',
+          texto: 'Sáname, oh Jehová, y seré sano; sálvame, y seré salvo: porque tú eres mi alabanza.',
+          pregunta: '¿Por quién quieres orar hoy esta frase, nombrándolo despacio delante de Dios?',
+          inhala: 'Sáname, oh Jehová, y seré sano', exhala: 'porque tú eres mi alabanza',
+          oracion: 'Sáname, oh Jehová, y sálvame: tú eres mi alabanza.' },
+        { id: 'salmo-41-3', referencia: 'Salmo 41:3', tema: 'sostén en el lecho',
+          texto: 'Jehová lo sustentará sobre el lecho del dolor: mullirás toda su cama en su enfermedad.',
+          pregunta: '¿Cómo imaginas ese cuidado tierno de Dios junto a la cama de quien amas?',
+          inhala: 'Jehová lo sustentará sobre el lecho del dolor', exhala: 'mullirás toda su cama en su enfermedad',
+          oracion: 'Sustenta, Señor, a quien amo en su lecho de dolor.' },
+        { id: 'proverbios-15-1', referencia: 'Proverbios 15:1', tema: 'respuesta blanda',
+          texto: 'La blanda respuesta quita la ira: mas la palabra áspera hace subir el furor.',
+          pregunta: '¿Qué respuesta blanda podrías preparar hoy, antes de que la ira hable por ti?',
+          inhala: 'La blanda respuesta quita la ira', exhala: 'mas la palabra áspera hace subir el furor',
+          oracion: 'Pon blandura en mi boca, Señor, y quita mi ira.' },
+        { id: 'santiago-1-19-20', referencia: 'Santiago 1:19-20', tema: 'pronto para oír',
+          texto: 'Por esto, mis amados hermanos, todo hombre sea pronto para oir, tardío para hablar, tardío para airarse: Porque la ira del hombre no obra la justicia de Dios.',
+          pregunta: '¿Qué necesitas oír primero, antes de responder desde el enojo?',
+          inhala: 'pronto para oir, tardío para hablar', exhala: 'tardío para airarse',
+          oracion: 'Hazme pronta para oír, Señor, y tardía para airarme.' },
+        { id: 'efesios-4-26', referencia: 'Efesios 4:26', tema: 'enojo sin pecado',
+          texto: 'Airaos, y no pequéis; no se ponga el sol sobre vuestro enojo;',
+          pregunta: '¿Qué enojo necesitas nombrar hoy con verdad, sin dejar que se acueste contigo?',
+          inhala: 'Airaos, y no pequéis', exhala: 'no se ponga el sol sobre vuestro enojo',
+          oracion: 'Señor, que el sol no se ponga sobre mi enojo: límpiame.' },
+        { id: 'jeremias-29-11', referencia: 'Jeremías 29:11', tema: 'pensamientos de paz',
+          texto: 'Porque yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal, para daros el fin que esperáis.',
+          pregunta: '¿Qué futuro te cuesta imaginar en paz, y quieres volver a poner en sus manos?',
+          inhala: 'yo sé los pensamientos que tengo acerca de vosotros', exhala: 'pensamientos de paz, y no de mal',
+          oracion: 'Tus pensamientos son de paz, Señor: dame el fin que espero.' },
+        { id: 'romanos-15-13', referencia: 'Romanos 15:13', tema: 'Dios de esperanza',
+          texto: 'Y el Dios de esperanza os llene de todo gozo y paz creyendo, para que abundéis en esperanza por la virtud del Espíritu Santo.',
+          pregunta: '¿De qué gozo y paz necesitas ser llena hoy, creyendo despacio?',
+          inhala: 'el Dios de esperanza os llene de todo gozo y paz', exhala: 'para que abundéis en esperanza',
+          oracion: 'Dios de esperanza, lléname de tu gozo y tu paz.' },
+        { id: 'filipenses-4-19', referencia: 'Filipenses 4:19', tema: 'provisión',
+          texto: 'Mi Dios, pues, suplirá todo lo que os falta conforme a sus riquezas en gloria en Cristo Jesús.',
+          pregunta: '¿Qué falta concreta quieres presentar hoy, sin vergüenza, a tu Dios que suple?',
+          inhala: 'Mi Dios suplirá todo lo que os falta', exhala: 'conforme a sus riquezas en gloria en Cristo Jesús',
+          oracion: 'Suple lo que me falta, mi Dios, en Cristo Jesús.' },
+        { id: 'mateo-6-33', referencia: 'Mateo 6:33', tema: 'buscar primero el reino',
+          texto: 'Mas buscad primeramente el reino de Dios y su justicia, y todas estas cosas os serán añadidas.',
+          pregunta: '¿Qué preocupación material quieres poner hoy en segundo lugar, tras su reino?',
+          inhala: 'buscad primeramente el reino de Dios y su justicia', exhala: 'y todas estas cosas os serán añadidas',
+          oracion: 'Tu reino primero, Señor: añade tú lo demás.' },
+        { id: 'salmo-107-1', referencia: 'Salmo 107:1', tema: 'alabanza por su bondad',
+          texto: 'Alabad a Jehová, porque es bueno; porque para siempre es su misericordia.',
+          pregunta: '¿Qué bondad suya quieres alabar hoy en voz alta, aunque sea bajito?',
+          inhala: 'Alabad a Jehová, porque es bueno', exhala: 'porque para siempre es su misericordia',
+          oracion: 'Te alabo, Jehová, porque eres bueno para siempre.' },
+        { id: 'salmo-23-1', referencia: 'Salmo 23:1', tema: 'nada me faltará',
+          texto: 'Jehová es mi pastor; nada me faltará.',
+          pregunta: '¿Qué escasez de hoy quieres mirar desde esta frase: «nada me faltará»?',
+          inhala: 'Jehová es mi pastor', exhala: 'nada me faltará',
+          oracion: 'Pastor mío, en ti nada me faltará.' }
+
     ];
     function versiculoPorId(id) {
         return VERSICULOS.find((v) => v.id === id) || null;
@@ -425,6 +547,196 @@
         return limpios.includes(clave) ? limpios : [...limpios, clave];
     }
 
+
+    // ---------- «Cuéntale tu carga»: el santuario escucha ----------
+    // Motor local y humilde: diccionario de palabras y frases en español.
+    // Nada se envía a ningún servidor; el texto solo se guarda si la
+    // persona decide guardarlo en su diario. No diagnostica ni promete:
+    // acoge y trae una palabra pertinente para contemplar.
+    const NECESIDADES = {
+        cansancio: {
+            nombre: 'cansancio y descanso',
+            acogida: 'Escucho cansancio en tus palabras. Quédate un momento: no tienes que sostenerlo todo.',
+            versiculos: ['mateo-11-28', 'isaias-40-31', 'salmo-55-22', 'salmo-23-2-3'],
+            senales: [['cansada',3],['cansado',3],['cansancio',3],['agotada',3],['agotado',3],['exhausta',3],['exhausto',3],
+                ['no puedo mas',4],['no doy mas',4],['sin fuerzas',3],['sin energia',3],['rendida',3],['rendido',3],
+                ['descansar',2],['descanso',2],['dormir',1],['sin dormir',3],['insomnio',2],['trabajo demasiado',3],
+                ['quemada',3],['quemado',3],['fatiga',3],['harta de todo',3],['harto de todo',3],['carga',1],['cargada',2],['cargado',2]]
+        },
+        miedo: {
+            nombre: 'miedo y ansiedad',
+            acogida: 'Escucho temor en tus palabras. Respira: aquí nadie te apura.',
+            versiculos: ['isaias-41-10', 'juan-14-27', 'salmo-27-1', 'filipenses-4-6-7'],
+            senales: [['miedo',3],['temor',3],['ansiedad',3],['ansiosa',3],['ansioso',3],['panico',4],['asustada',3],['asustado',3],
+                ['nerviosa',2],['nervioso',2],['preocupada',2],['preocupado',2],['inquieta',2],['inquieto',2],['angustia',3],
+                ['me tiembla',3],['no puedo respirar de',3],['terror',3],['amenaza',2],['peligro',2]]
+        },
+        tristeza: {
+            nombre: 'tristeza y duelo',
+            acogida: 'Escucho tristeza en tus palabras. Llora si lo necesitas: este lugar no te pide estar bien.',
+            versiculos: ['salmo-34-18', 'mateo-5-4', 'salmo-147-3', 'lamentaciones-3-22-23'],
+            senales: [['triste',3],['tristeza',3],['llorar',3],['lloro',3],['lagrimas',3],['duelo',4],['murio',4],['fallecio',4],
+                ['perdi a',3],['perdida',3],['extrano a',3],['extrano mucho',3],['me hace falta',2],['deprimida',3],['deprimido',3],
+                ['vacio por dentro',3],['corazon roto',4],['quebrantada',3],['quebrantado',3],['dolor del alma',3]]
+        },
+        soledad: {
+            nombre: 'soledad',
+            acogida: 'Escucho soledad en tus palabras. Quédate: en esta habitación no estás sola.',
+            versiculos: ['deuteronomio-31-8', 'salmo-27-10', 'isaias-41-10', 'salmo-91-1-2'],
+            senales: [['sola',3],['solo',2],['soledad',4],['nadie me',3],['nadie esta',3],['abandonada',4],['abandonado',4],
+                ['sin nadie',3],['me dejaron',3],['invisible',3],['nadie me entiende',4],['lejos de todos',3],['aislada',3],['aislado',3]]
+        },
+        decision: {
+            nombre: 'decisión e incertidumbre',
+            acogida: 'Escucho una decisión pesando en tus palabras. No tienes que resolverla en este minuto.',
+            versiculos: ['proverbios-3-5-6', 'santiago-1-5', 'salmo-32-8', 'salmo-143-8'],
+            senales: [['decision',3],['decidir',3],['no se que hacer',4],['no se que decision',4],['que camino',3],['elegir',3],
+                ['duda',2],['dudas',2],['incertidumbre',3],['no se si',2],['confundida',3],['confundido',3],['perdida sin rumbo',3],
+                ['perdido sin rumbo',3],['sabiduria',2],['que hago',3],['encrucijada',4]]
+        },
+        culpa: {
+            nombre: 'culpa y perdón',
+            acogida: 'Escucho culpa en tus palabras. Acércate sin esconderte: hay perdón también para ti.',
+            versiculos: ['1-juan-1-9', 'salmo-51-10', 'efesios-4-32', 'mateo-11-28'],
+            senales: [['culpa',4],['culpable',4],['perdon',3],['perdonar',3],['perdone',3],['me equivoque',3],['hice mal',3],
+                ['pecado',3],['verguenza',3],['arrepentida',3],['arrepentido',3],['no me perdono',4],['falle',2],['lastime a',3],['heri a',3]]
+        },
+        enfermedad: {
+            nombre: 'enfermedad y preocupación por alguien',
+            acogida: 'Escucho preocupación por la salud en tus palabras. Nombremos a esa persona despacio delante de Dios.',
+            versiculos: ['jeremias-17-14', 'salmo-41-3', 'salmo-147-3', 'salmo-91-1-2'],
+            senales: [['enferma',3],['enfermo',3],['enfermedad',3],['hospital',3],['cancer',4],['dolor fisico',3],['me duele',2],
+                ['operacion',3],['cirugia',3],['diagnostico',3],['mi mama esta mal',4],['mi papa esta mal',4],['salud',2],
+                ['fiebre',2],['tratamiento',2],['quimioterapia',4],['en cama',2]]
+        },
+        gratitud: {
+            nombre: 'gratitud y alegría',
+            acogida: 'Escucho gratitud en tus palabras. Qué bonito: celebremos despacio.',
+            versiculos: ['salmo-103-1-2', '1-tesalonicenses-5-18', 'salmo-107-1', 'romanos-15-13'],
+            senales: [['agradecida',4],['agradecido',4],['gracias',3],['gratitud',4],['alegria',3],['alegre',3],['feliz',3],
+                ['bendecida',3],['bendecido',3],['gozo',3],['contenta',2],['contento',2],['buena noticia',3],['celebrar',2]]
+        },
+        enojo: {
+            nombre: 'enojo',
+            acogida: 'Escucho enojo en tus palabras. Puedes decirlo aquí con verdad, sin herir a nadie.',
+            versiculos: ['proverbios-15-1', 'santiago-1-19-20', 'efesios-4-26'],
+            senales: [['enojo',4],['enojada',4],['enojado',4],['ira',3],['furia',4],['rabia',4],['molesta',2],['molesto',2],
+                ['indignada',3],['indignado',3],['me hirieron',3],['injusticia',3],['odio',3],['resentida',3],['resentido',3],['gritar',2]]
+        },
+        esperanza: {
+            nombre: 'esperanza y futuro',
+            acogida: 'Escucho búsqueda de esperanza en tus palabras. Miremos el mañana con una luz pequeña.',
+            versiculos: ['jeremias-29-11', 'romanos-15-13', 'lamentaciones-3-22-23', 'isaias-40-31'],
+            senales: [['esperanza',4],['futuro',3],['manana',1],['sueno',2],['suenos',2],['proposito',3],['nuevo comienzo',3],
+                ['empezar de nuevo',3],['fe',2],['confiar',2],['esperar',2],['promesa',2],['horizonte',2]]
+        },
+        provision: {
+            nombre: 'provisión y necesidad material',
+            acogida: 'Escucho necesidad en tus palabras. Preséntala sin vergüenza: también eso es oración.',
+            versiculos: ['filipenses-4-19', 'mateo-6-33', 'salmo-23-1', 'salmo-55-22'],
+            senales: [['dinero',3],['no me alcanza',4],['deuda',3],['deudas',3],['comida',2],['hambre',3],['alquiler',3],
+                ['trabajo',1],['sin trabajo',4],['desempleada',3],['desempleado',3],['pagar',2],['necesito proveer',3],
+                ['escasez',3],['pobreza',3],['medicinas',2],['no tengo para',3]]
+        }
+    };
+    const EJEMPLOS_CARGA = [
+        'Estoy cansada de todo', 'Tengo miedo', 'No sé qué decisión tomar',
+        'Estoy agradecida', 'Extraño a alguien'
+    ];
+    // Señales de crisis grave: respuesta especialmente cuidadosa.
+    const SENALES_CRISIS = [
+        'quiero morir', 'no quiero vivir', 'quitarme la vida', 'suicid',
+        'matarme', 'hacerme dano', 'acabar con todo', 'desaparecer para siempre',
+        'no quiero seguir viviendo', 'mejor muerta', 'mejor muerto'
+    ];
+    const ACOGIDA_CRISIS = 'Gracias por decirlo aquí. Tu vida importa, y no tienes que cargar esto en silencio: ' +
+        'quédate un momento con esta palabra y, por favor, cuéntaselo hoy a una persona de confianza. ' +
+        'Si sientes que puedes hacerte daño, busca ayuda profesional o de emergencia en tu lugar ahora mismo. No estás sola.';
+    const ACOGIDA_DESCONOCIDA = 'Te escuché, aunque no alcancé a nombrar lo que traes. ' +
+        'Quédate con la palabra de hoy, o dime con un botón cómo te sientes.';
+
+    function normalizarTexto(texto) {
+        return ' ' + String(texto || '').toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    }
+    // Negación simple: «no tengo miedo» no suma miedo. Las frases que ya
+    // traen su negación («no puedo más», «no sé qué hacer») no se anulan.
+    function estaNegada(textoNormalizado, indice, frase) {
+        if (/^(no|nunca|jamas|tampoco|ni|sin) /.test(frase)) return false;
+        const antes = textoNormalizado.slice(Math.max(0, indice - 28), indice);
+        return /(^| )(no|nunca|jamas|tampoco|ni) [a-z]* ?[a-z]* $/.test(antes) ||
+               /(^| )(no|nunca|jamas|tampoco) $/.test(antes);
+    }
+    function clasificarCarga(texto) {
+        const normalizado = normalizarTexto(texto);
+        const limpio = normalizado.trim();
+        const puntuaciones = {};
+        let crisis = false;
+        for (const senal of SENALES_CRISIS) {
+            if (normalizado.includes(senal)) crisis = true;
+        }
+        // «No quiero morir» afirma la vida: no es señal de crisis.
+        if (normalizado.includes(' no quiero morir ') && !normalizado.includes(' no quiero vivir ')) crisis = false;
+        for (const [clave, necesidad] of Object.entries(NECESIDADES)) {
+            let puntos = 0;
+            for (const [frase, peso] of necesidad.senales) {
+                let desde = 0;
+                while (true) {
+                    const i = normalizado.indexOf(frase, desde);
+                    if (i === -1) break;
+                    puntos += estaNegada(normalizado, i, frase) ? -peso : peso;
+                    desde = i + frase.length;
+                }
+            }
+            puntuaciones[clave] = puntos;
+        }
+        let mejor = null;
+        for (const clave of Object.keys(NECESIDADES)) {
+            if (puntuaciones[clave] > 0 && (!mejor || puntuaciones[clave] > puntuaciones[mejor])) mejor = clave;
+        }
+        return { necesidad: crisis ? 'tristeza' : mejor, crisis, puntuaciones, vacio: !limpio };
+    }
+    function versiculosNecesidad(clave) {
+        const n = NECESIDADES[clave];
+        return n ? n.versiculos.map(versiculoPorId).filter(Boolean) : [];
+    }
+    // Elige según el texto y la fecha: la misma carga otro día puede
+    // recibir otra palabra, y «otra palabra» nunca repite la anterior.
+    function versiculoParaNecesidad(clave, texto, fecha, desplazamiento, anteriorId) {
+        const bolsa = versiculosNecesidad(clave);
+        if (!bolsa.length) return null;
+        const semilla = normalizarTexto(texto).trim() + '|' + claveFecha(fecha || new Date()) + '|' + clave;
+        let indice = Math.abs(hashTexto(semilla) + (desplazamiento || 0)) % bolsa.length;
+        if (bolsa.length > 1 && bolsa[indice].id === anteriorId) indice = (indice + 1) % bolsa.length;
+        return bolsa[indice];
+    }
+    // La escucha completa: acoge, nombra la necesidad y trae la palabra.
+    function escucharCarga(texto, fecha, desplazamiento, anteriorId) {
+        const clasificacion = clasificarCarga(texto);
+        if (!clasificacion.necesidad) {
+            return { necesidad: null, nombre: null, crisis: false, vacio: clasificacion.vacio,
+                acogida: ACOGIDA_DESCONOCIDA, versiculo: null, puntuaciones: clasificacion.puntuaciones };
+        }
+        const necesidad = NECESIDADES[clasificacion.necesidad];
+        return {
+            necesidad: clasificacion.necesidad, nombre: necesidad.nombre,
+            crisis: clasificacion.crisis, vacio: false,
+            acogida: clasificacion.crisis ? ACOGIDA_CRISIS : necesidad.acogida,
+            versiculo: versiculoParaNecesidad(clasificacion.necesidad, texto, fecha, desplazamiento, anteriorId),
+            puntuaciones: clasificacion.puntuaciones
+        };
+    }
+    // Cuando la persona elige con un botón cómo se siente.
+    function escucharNecesidad(clave, texto, fecha, desplazamiento, anteriorId) {
+        const necesidad = NECESIDADES[clave];
+        if (!necesidad) return escucharCarga(texto, fecha, desplazamiento, anteriorId);
+        return { necesidad: clave, nombre: necesidad.nombre, crisis: false, vacio: false,
+            acogida: necesidad.acogida,
+            versiculo: versiculoParaNecesidad(clave, texto || clave, fecha, desplazamiento, anteriorId),
+            puntuaciones: {} };
+    }
+
     const api = {
         PALABRAS, ESTACIONES, RITMOS, MAX_FAROLES, MAX_TEXTO,
         estacionPorFecha, palabraDelDia, claveFecha,
@@ -435,7 +747,9 @@
         clausulasVersiculo, sanearFavoritos, alternarFavorito,
         MAX_DIARIO, MAX_RESPUESTA, sanearDiario, agregarDiario, borrarDiario,
         ESTACIONES_RITO, momentoDelDia, temperaturaLuz, versiculoSegunMomento,
-        saludoRegreso, FRASES_SALIDA, fraseSalida, sanearSellos, presionarSello
+        saludoRegreso, FRASES_SALIDA, fraseSalida, sanearSellos, presionarSello,
+        NECESIDADES, EJEMPLOS_CARGA, normalizarTexto, clasificarCarga,
+        versiculosNecesidad, versiculoParaNecesidad, escucharCarga, escucharNecesidad
     };
 
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

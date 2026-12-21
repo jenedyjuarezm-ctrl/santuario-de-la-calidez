@@ -312,14 +312,22 @@
         if (!caja || introspeccionesHechas.has(clave)) return;
         introspeccionesHechas.add(clave);
         const v = S.versiculoEstacion(clave);
-        if (!v) return;
+        if (v) pintarIntrospeccion(caja, v);
+    }
+    // El mismo método para las estaciones y para «Cuéntale tu carga»:
+    // leer → respirar → pregunta → oración, una cosa a la vez.
+    async function pintarIntrospeccion(caja, v) {
+        const token = (caja._token = (caja._token || 0) + 1);
+        const vigente = () => caja._token === token;
         caja.innerHTML = '';
         const paso = document.createElement('div'); paso.className = 'paso';
         const texto = document.createElement('blockquote'); texto.className = 'versiculo';
         const ref = document.createElement('p'); ref.className = 'referencia'; ref.textContent = v.referencia;
         paso.append(texto, ref); caja.appendChild(paso);
         await escribir(texto, v.texto);
+        if (!vigente()) return;
         await espera(VACIO);
+        if (!vigente()) return;
         // Respirar con la frase: inhala la primera mitad, exhala la segunda
         const respiro = document.createElement('div'); respiro.className = 'paso';
         respiro.innerHTML = '<p class="pregunta"></p>';
@@ -327,8 +335,10 @@
         const frase = respiro.querySelector('.pregunta');
         frase.textContent = 'inhala… «' + v.inhala + '»';
         await espera(reducido ? 600 : 4000);
+        if (!vigente()) return;
         frase.textContent = 'exhala… «' + v.exhala + '»';
         await espera(VACIO);
+        if (!vigente()) return;
         // Pregunta al alma, con respuesta privada opcional
         const pregunta = document.createElement('div'); pregunta.className = 'paso';
         const pq = document.createElement('p'); pq.className = 'pregunta'; pq.textContent = v.pregunta;
@@ -353,6 +363,7 @@
         });
         pregunta.append(pq, area, btnGuardar, aviso); caja.appendChild(pregunta);
         await espera(VACIO);
+        if (!vigente()) return;
         // Oración breve, o silencio
         const oracion = document.createElement('div'); oracion.className = 'paso';
         const po = document.createElement('p'); po.className = 'oracion'; po.textContent = v.oracion;
@@ -393,12 +404,123 @@
         b.addEventListener('click', async () => {
             const p = S.puerta(b.dataset.puerta);
             if (!p) return;
+            if (b.dataset.puerta === 'contarlo') {
+                $('puerta-mensaje').textContent = p.bienvenida;
+                $('form-carga').scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'center' });
+                setTimeout(() => $('texto-carga').focus(), reducido ? 100 : 900);
+                return;
+            }
             const v = S.versiculoPorId(p.versiculoId);
             $('puerta-mensaje').textContent = p.bienvenida + ' «' + v.texto + '» — ' + v.referencia;
             notaKoto(4, 0.08);
             await espera(reducido ? 600 : 2600);
             irA(p.destino);
         });
+    });
+
+
+    // ---------- «Cuéntale tu carga»: escuchar primero ----------
+    // Todo local: el texto no se envía ni se guarda salvo que la
+    // persona toque «Guardarlo en mi diario».
+    let cargaActual = null; // { texto, resultado, desplazamiento }
+    let versiculoCargaTarjeta = null;
+    const ejemplosCaja = $('ejemplos-carga');
+    S.EJEMPLOS_CARGA.forEach((ejemplo) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = ejemplo;
+        b.addEventListener('click', () => {
+            $('texto-carga').value = ejemplo;
+            traerPalabra(ejemplo);
+        });
+        ejemplosCaja.appendChild(b);
+    });
+    // Botones de sentimiento para cuando el texto no se reconoce:
+    // nunca un error frío, siempre una puerta suave.
+    const NOMBRES_SENTIMIENTO = {
+        cansancio: 'cansancio', miedo: 'miedo', tristeza: 'tristeza', soledad: 'soledad',
+        decision: 'una decisión', culpa: 'culpa', enfermedad: 'preocupación por alguien',
+        gratitud: 'gratitud', enojo: 'enojo', esperanza: 'esperanza', provision: 'una necesidad'
+    };
+    const botonesSentimientos = $('botones-sentimientos');
+    Object.keys(NOMBRES_SENTIMIENTO).forEach((clave) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = NOMBRES_SENTIMIENTO[clave];
+        b.addEventListener('click', () => {
+            const texto = $('texto-carga').value.trim();
+            mostrarRespuestaCarga(texto, S.escucharNecesidad(clave, texto, new Date(), 0, null), 0);
+        });
+        botonesSentimientos.appendChild(b);
+    });
+    function mostrarRespuestaCarga(texto, resultado, desplazamiento) {
+        cargaActual = { texto, resultado, desplazamiento };
+        const caja = $('respuesta-carga');
+        caja.hidden = false;
+        $('acogida-carga').textContent = resultado.acogida;
+        $('aviso-carga').textContent = '';
+        notaKoto(4, 0.07);
+        if (resultado.versiculo) {
+            $('sentimientos-carga').hidden = true;
+            $('acciones-carga').hidden = false;
+            pintarIntrospeccion($('introspeccion-carga'), resultado.versiculo);
+        } else {
+            // No se reconoció: la palabra de hoy, y botones para nombrar
+            $('introspeccion-carga').innerHTML = '';
+            $('acciones-carga').hidden = true;
+            $('sentimientos-carga').hidden = false;
+            pintarIntrospeccion($('introspeccion-carga'), versiculoHoy);
+        }
+        caja.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
+    }
+    function traerPalabra(texto) {
+        const limpio = String(texto || '').trim();
+        if (!limpio) {
+            $('respuesta-carga').hidden = false;
+            $('acogida-carga').textContent = 'Escríbelo como te salga, aunque sea una sola palabra. Aquí te escuchamos.';
+            $('sentimientos-carga').hidden = false;
+            $('acciones-carga').hidden = true;
+            $('introspeccion-carga').innerHTML = '';
+            $('texto-carga').focus();
+            return;
+        }
+        mostrarRespuestaCarga(limpio, S.escucharCarga(limpio, new Date(), 0, null), 0);
+    }
+    $('form-carga').addEventListener('submit', (e) => {
+        e.preventDefault();
+        traerPalabra($('texto-carga').value);
+    });
+    $('btn-otra-palabra').addEventListener('click', () => {
+        if (!cargaActual || !cargaActual.resultado.necesidad) return;
+        const desplazamiento = cargaActual.desplazamiento + 1;
+        const anterior = cargaActual.resultado.versiculo && cargaActual.resultado.versiculo.id;
+        const resultado = S.escucharNecesidad(
+            cargaActual.resultado.necesidad, cargaActual.texto, new Date(), desplazamiento, anterior);
+        // En crisis se conserva la acogida cuidadosa
+        if (cargaActual.resultado.crisis) resultado.acogida = cargaActual.resultado.acogida;
+        resultado.crisis = cargaActual.resultado.crisis;
+        mostrarRespuestaCarga(cargaActual.texto, resultado, desplazamiento);
+    });
+    $('btn-farol-carga').addEventListener('click', async () => {
+        if (!cargaActual || !cargaActual.resultado.versiculo) return;
+        $('texto-farol').value = cargaActual.texto.slice(0, S.MAX_TEXTO);
+        selectorFarol.value = cargaActual.resultado.versiculo.id;
+        await irA('fuego');
+        $('aviso-regalar').textContent = 'Tu carga ya está escrita en el farol, con su versículo. Enciéndelo cuando quieras.';
+        $('texto-farol').focus();
+    });
+    $('btn-diario-carga').addEventListener('click', () => {
+        if (!cargaActual || !cargaActual.resultado.versiculo) return;
+        diario = S.agregarDiario(diario, cargaActual.resultado.versiculo.id,
+            cargaActual.texto, new Date().toISOString());
+        guardar('diario', diario); pintarDiario();
+        $('aviso-carga').textContent = 'Guardado en tu diario del alma. Solo tú lo ves.';
+    });
+    $('btn-tarjeta-carga').addEventListener('click', async () => {
+        if (!cargaActual || !cargaActual.resultado.versiculo) return;
+        versiculoCargaTarjeta = cargaActual.resultado.versiculo;
+        $('tarjeta-favorito').checked = false;
+        await irA('sello');
+        $('aviso-cierre').textContent = 'Tu tarjeta llevará la palabra que te trajimos: ' +
+            versiculoCargaTarjeta.referencia + '.';
     });
 
     // ---------- Umbral: encender la luz y respirar tres ciclos ----------
@@ -600,6 +722,7 @@
     // ---------- Tarjeta de hoy ----------
     function versiculoTarjeta() {
         if ($('tarjeta-favorito').checked && favoritos.length) return S.versiculoPorId(favoritos[favoritos.length - 1]);
+        if (versiculoCargaTarjeta) return versiculoCargaTarjeta;
         return versiculoHoy;
     }
     async function crearTarjeta() {

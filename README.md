@@ -19,8 +19,21 @@ Publicado en https://jenedyjuarezm-ctrl.github.io/santuario-de-la-calidez/
 - **La palabra de hoy.** Versículo elegido según la **hora real**
   (mañana/tarde/noche) y la estación del año; al volver otro día es otro.
   Si ya estuviste, la habitación saluda: «Volviste. La luz te estaba
-  esperando.» y la luz tarda un segundo más en encenderse. Tres puertas
-  serenas según cómo llegas: cansada, inquieta, agradecida.
+  esperando.» y la luz tarda un segundo más en encenderse. Cuatro puertas
+  serenas según cómo llegas: cansada, inquieta, agradecida o
+  «quiero contarlo».
+- **«Cuéntale tu carga».** Tras respirar, la habitación pregunta
+  «¿Qué traes hoy en el corazón?» y la persona escribe libremente (o toca
+  un ejemplo suave). Un motor local de escucha —diccionario de palabras y
+  frases en español, con negaciones simples— reconoce la necesidad
+  (cansancio, miedo, tristeza/duelo, soledad, decisión, culpa,
+  enfermedad, gratitud, enojo, esperanza, provisión), acoge con una
+  frase humana y trae el versículo pertinente con su introspección:
+  leer → respirar → pregunta → oración. «Otra palabra para esto» nunca
+  repite la anterior. Desde ahí se puede encender un farol con la carga
+  y su versículo, guardarla en el diario o llevarla a la tarjeta. Si no
+  reconoce lo escrito, responde con ternura, ofrece la palabra de hoy y
+  botones para nombrar cómo se siente; nunca un error frío.
 - **Ritmo litúrgico.** Una sola cosa a la vez, con 2 segundos de vacío
   entre apariciones. El versículo se escribe letra a letra (55–70 ms,
   pausas en comas y puntos), como a mano. En cada estación: leer →
@@ -78,15 +91,22 @@ vela, transiciones de 0.5 s, igual de cálido. Contraste AA en los textos
 (secundario aclarado a `#cbb99e` sobre el fondo oscuro). Sin cookies, sin
 analytics, sin rastreo: faroles, diario, favoritos, sellos y última visita
 viven solo en `localStorage` del dispositivo. El farol regalado viaja
-dentro del enlace solo si la persona lo comparte.
+dentro del enlace solo si la persona lo comparte. Lo escrito en
+«Cuéntale tu carga» se procesa solo en el navegador, no se envía a
+ningún servidor y no se guarda salvo que la persona decida guardarlo en
+su diario. El santuario escucha con un diccionario humilde: no es
+consejería, no diagnostica ni sustituye la ayuda humana; si el texto
+sugiere crisis grave, responde con especial cuidado e invita a hablar
+con una persona de confianza y a buscar ayuda profesional o de
+emergencia local si hay peligro.
 
 ## Versículos
 
 **Reina-Valera 1909 (dominio público)**, verificados contra la edición
-RVR1909, con solo tildes arcaicas modernizadas (á→a, fué→fue). Colección
-de 19 versículos sobre quietud, mañana, agua viva, noche, descanso, paz,
-gratitud y bendición, cada uno con pregunta de introspección, frases para
-respirar y oración breve.
+RVR1909, con solo tildes arcaicas modernizadas (á→a, fué→fue). Colección de 42 versículos sobre quietud, mañana, agua viva, noche,
+descanso, paz, gratitud, bendición y las once necesidades de
+«Cuéntale tu carga» (al menos tres por necesidad), cada uno con pregunta
+de introspección, frases para respirar y oración breve.
 
 ## Estructura
 

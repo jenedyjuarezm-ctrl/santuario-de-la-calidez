@@ -219,3 +219,97 @@ test('el sello es un gesto, sin recompensa ni puntos', () => {
     assert.deepEqual(S.sanearSellos(['agua', 'agua', 'basura', 7]), ['agua']);
     assert.deepEqual(S.sanearSellos('basura'), []);
 });
+
+test('cuéntale tu carga: cada necesidad tiene al menos tres versículos', () => {
+    assert.ok(S.VERSICULOS.length >= 30);
+    const claves = Object.keys(S.NECESIDADES);
+    assert.equal(claves.length, 11);
+    for (const clave of claves) {
+        const versiculos = S.versiculosNecesidad(clave);
+        assert.ok(versiculos.length >= 3, clave);
+        for (const v of versiculos) {
+            assert.ok(v.referencia && v.texto && v.pregunta.endsWith('?') && v.inhala && v.exhala && v.oracion);
+        }
+        assert.ok(S.NECESIDADES[clave].acogida.length > 20);
+    }
+});
+
+test('clasificador: frases reales por necesidad', () => {
+    const casos = [
+        ['Estoy cansada de todo, no puedo más', 'cansancio'],
+        ['Tengo miedo y mucha ansiedad', 'miedo'],
+        ['Extraño a alguien que murió y lloro', 'tristeza'],
+        ['Me siento sola, nadie me entiende', 'soledad'],
+        ['No sé qué decisión tomar, necesito sabiduría', 'decision'],
+        ['Siento culpa, no me perdono lo que hice mal', 'culpa'],
+        ['Mi mamá está en el hospital, muy enferma', 'enfermedad'],
+        ['Estoy agradecida y feliz, gracias a Dios', 'gratitud'],
+        ['Estoy enojada, tengo mucha rabia', 'enojo'],
+        ['Quiero esperanza para mi futuro', 'esperanza'],
+        ['No me alcanza el dinero y tengo deudas', 'provision']
+    ];
+    for (const [texto, esperada] of casos) {
+        assert.equal(S.clasificarCarga(texto).necesidad, esperada, texto);
+        const r = S.escucharCarga(texto, new Date(2026, 11, 21));
+        assert.equal(r.necesidad, esperada, texto);
+        assert.ok(r.versiculo && S.NECESIDADES[esperada].versiculos.includes(r.versiculo.id), texto);
+        assert.ok(r.acogida.length > 20);
+    }
+});
+
+test('clasificador: acentos, mayúsculas y negación simple', () => {
+    assert.equal(S.clasificarCarga('ESTOY CANSADA Y SIN ENERGÍA').necesidad, 'cansancio');
+    // «No tengo miedo» no debe clasificar miedo si hay otra señal
+    const r = S.escucharCarga('No tengo miedo, estoy agradecida', new Date(2026, 11, 21));
+    assert.equal(r.necesidad, 'gratitud');
+    assert.ok(r.puntuaciones.miedo <= 0);
+    // La frase con su propia negación sí cuenta
+    assert.equal(S.clasificarCarga('No puedo más con este trabajo').necesidad, 'cansancio');
+    assert.equal(S.clasificarCarga('No sé qué hacer').necesidad, 'decision');
+});
+
+test('carga vacía o desconocida: ternura, nunca error frío', () => {
+    for (const texto of ['', '   ', 'xyz qwerty asdf']) {
+        const r = S.escucharCarga(texto, new Date(2026, 11, 21));
+        assert.equal(r.necesidad, null);
+        assert.equal(r.versiculo, null);
+        assert.ok(r.acogida.includes('palabra de hoy'));
+        assert.equal(r.crisis, false);
+    }
+    assert.equal(S.escucharCarga('', new Date()).vacio, true);
+});
+
+test('otra palabra para esto: no repite la anterior', () => {
+    const fecha = new Date(2026, 11, 21);
+    const primera = S.escucharCarga('Tengo miedo', fecha, 0, null);
+    const segunda = S.escucharCarga('Tengo miedo', fecha, 1, primera.versiculo.id);
+    assert.notEqual(segunda.versiculo.id, primera.versiculo.id);
+    const forzada = S.escucharNecesidad('enojo', '', fecha, 0, null);
+    assert.equal(forzada.necesidad, 'enojo');
+    assert.ok(S.NECESIDADES.enojo.versiculos.includes(forzada.versiculo.id));
+});
+
+test('crisis: respuesta cuidadosa con ayuda humana', () => {
+    for (const texto of ['Quiero morir', 'No quiero vivir así', 'Pienso en quitarme la vida']) {
+        const r = S.escucharCarga(texto, new Date(2026, 11, 21));
+        assert.equal(r.crisis, true, texto);
+        assert.ok(r.versiculo, texto);
+        assert.ok(r.acogida.includes('persona de confianza'), texto);
+        assert.ok(r.acogida.includes('ayuda profesional'), texto);
+        assert.ok(r.acogida.includes('Tu vida importa'), texto);
+    }
+    // Afirmar la vida no es crisis
+    assert.equal(S.clasificarCarga('No quiero morir, quiero vivir').crisis, false);
+});
+
+test('cuarta puerta: quiero contarlo', () => {
+    assert.equal(S.puerta('contarlo').destino, 'umbral');
+    assert.ok(S.puerta('contarlo').bienvenida.length > 20);
+    assert.deepEqual(S.EJEMPLOS_CARGA, [
+        'Estoy cansada de todo', 'Tengo miedo', 'No sé qué decisión tomar',
+        'Estoy agradecida', 'Extraño a alguien'
+    ]);
+    for (const ejemplo of S.EJEMPLOS_CARGA) {
+        assert.ok(S.clasificarCarga(ejemplo).necesidad, ejemplo);
+    }
+});
