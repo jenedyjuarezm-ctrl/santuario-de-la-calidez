@@ -22,6 +22,8 @@
   <rect width="100%" height="100%" filter="url(#ruido)"/>
 </svg>
 <canvas id="brasas" aria-hidden="true"></canvas>
+<div id="micro-evento" aria-hidden="true"></div>
+<p id="micro-frase" class="micro-frase" aria-live="polite" hidden></p>
 <div id="vela" aria-hidden="true"></div>
 
 <!-- Salir y silencio: siempre visibles, discretos. Saber que puede irse
@@ -54,12 +56,12 @@
 <main id="habitacion" hidden>
   <!-- 1 · EL UMBRAL: respirar, y la palabra de hoy -->
   <section class="estacion activa" data-clave="umbral" aria-label="El Umbral">
-    <p class="nombre-estacion">El Umbral</p>
-    <div class="circulo-zona">
-      <div class="circulo" id="circulo-umbral" aria-hidden="true"></div>
-      <p class="fase" id="fase-umbral" aria-live="polite">inhala…</p>
+    <p class="nombre-estacion">El Umbral · cuenta tu carga</p>
+    <div class="circulo-zona compacta">
+      <button class="circulo circulo-boton" id="circulo-umbral" type="button" aria-label="Respirar una vez; toca para saltar y contar tu carga"></button>
+      <p class="fase" id="fase-umbral" aria-live="polite">inhala… <span class="nota">(toca el círculo para seguir)</span></p>
     </div>
-    <div class="revelado" id="bloque-versiculo-dia" hidden>
+    <div class="revelado" id="bloque-versiculo-dia">
       <!-- «Cuéntale tu carga»: primero escuchar, después la palabra.
            Todo ocurre en este dispositivo; nada se envía a ningún servidor. -->
       <form id="form-carga" class="carga">
@@ -107,22 +109,37 @@
 
   <!-- 2 · LA LUZ: salmo de la mañana, luz dorada -->
   <section class="estacion" data-clave="luz" aria-label="La Luz" hidden>
-    <p class="nombre-estacion">La Luz</p>
-    <div class="introspeccion" data-introspeccion="luz"></div>
+    <p class="nombre-estacion">La Luz · toca el amanecer</p>
+    <button id="sol-amanecer" type="button" aria-label="Tocar el amanecer para abrir un rayo y revelar una frase del salmo">
+      <span class="sol-disco" aria-hidden="true"></span>
+      <span class="sol-texto">toca el sol</span>
+    </button>
+    <div id="rayos-luz" aria-hidden="true"></div>
+    <div id="frases-amanecer" aria-live="polite"></div>
+    <p class="referencia" id="luz-referencia" hidden></p>
+    <p class="pregunta" id="luz-pregunta" hidden></p>
   </section>
 
   <!-- 3 · EL AGUA: Juan 4:14 y el estanque -->
   <section class="estacion" data-clave="agua" aria-label="El Agua" hidden>
-    <p class="nombre-estacion">El Agua</p>
-    <canvas id="lienzo-estanque" role="img" aria-label="Estanque tranquilo: toca para crear ondas que se disuelven despacio"></canvas>
-    <p class="nota">Toca el agua. Las ondas se aquietan solas.</p>
-    <div class="introspeccion" data-introspeccion="agua"></div>
+    <p class="nombre-estacion">El Agua · reúne los koi</p>
+    <canvas id="lienzo-estanque" role="img" aria-label="Estanque con koi: arrastra el dedo para crear corriente y reunirlos en el centro; toca para hacer ondas"></canvas>
+    <p class="nota" id="nota-agua">Arrastra tu dedo: los koi seguirán la corriente. Reúnelos en el centro.</p>
+    <div id="versiculo-agua" hidden>
+      <blockquote class="versiculo" id="agua-texto"></blockquote>
+      <p class="referencia" id="agua-referencia"></p>
+      <p class="pregunta" id="agua-pregunta"></p>
+    </div>
+    <button id="btn-mostrar-agua" class="sereno" type="button">mostrar la palabra</button>
   </section>
 
   <!-- 4 · EL FUEGO: salmo de la noche, faroles de oración -->
   <section class="estacion" data-clave="fuego" aria-label="El Fuego" hidden>
-    <p class="nombre-estacion">El Fuego</p>
-    <div class="introspeccion" data-introspeccion="fuego"></div>
+    <p class="nombre-estacion">El Fuego · enciende los faroles</p>
+    <p class="nota">Toca cada farol apagado: cada uno guarda una palabra del salmo de la noche.</p>
+    <div id="faroles-palabra" aria-live="polite"></div>
+    <blockquote class="versiculo" id="fuego-texto" hidden></blockquote>
+    <p class="referencia" id="fuego-referencia" hidden></p>
     <form id="form-farol">
       <label class="sr" for="texto-farol">Tu oración o gratitud</label>
       <input id="texto-farol" type="text" maxlength="140" placeholder="Señor, gracias por…" autocomplete="off">
@@ -141,24 +158,41 @@
     <p class="nota">Tus faroles viven solo en este dispositivo. Solo si tocas «Regalar», el texto viaja dentro del enlace.</p>
   </section>
 
-  <!-- 5 · EL SILENCIO: 60 segundos sin texto -->
+  <!-- 5 · EL SILENCIO: breve y opcional -->
   <section class="estacion" data-clave="silencio" aria-label="El Silencio" hidden>
-    <p class="nombre-estacion">El Silencio</p>
+    <p class="nombre-estacion">El Silencio · un momento, si quieres</p>
     <div class="circulo-zona">
       <div class="circulo" id="circulo-silencio" aria-hidden="true"></div>
       <p class="fase" id="fase-silencio" aria-live="polite"></p>
     </div>
-    <p class="nota" id="nota-silencio">Sesenta segundos sin texto. Solo el círculo y el sonido. Sal cuando quieras.</p>
+    <p class="nota" id="nota-silencio">Veinte segundos sin texto, solo si te apetece. Puedes terminar cuando quieras.</p>
     <div class="acciones">
-      <button id="btn-silencio" class="sereno" type="button">Quedarme en silencio</button>
+      <button id="btn-silencio" class="sereno" type="button">Quedarme 20 segundos</button>
+      <button id="btn-terminar-silencio" class="sereno" type="button" hidden>terminar ahora</button>
+      <button id="btn-mostrar-silencio" class="sereno" type="button">mostrar la palabra</button>
     </div>
-    <div class="introspeccion" data-introspeccion="silencio"></div>
+    <div id="versiculo-silencio" hidden>
+      <blockquote class="versiculo" id="silencio-texto"></blockquote>
+      <p class="referencia" id="silencio-referencia"></p>
+      <p class="pregunta" id="silencio-pregunta"></p>
+    </div>
   </section>
 
   <!-- 6 · LA PALABRA: versículo y reflexión escrita -->
   <section class="estacion" data-clave="palabra" aria-label="La Palabra" hidden>
-    <p class="nombre-estacion">La Palabra</p>
-    <div class="introspeccion" data-introspeccion="palabra"></div>
+    <p class="nombre-estacion">La Palabra · completa y florece</p>
+    <p class="nota">Completa el versículo tocando la palabra que falta. Cada acierto hace florecer el jardín.</p>
+    <blockquote class="versiculo" id="memoria-texto"></blockquote>
+    <div id="memoria-opciones" class="ejemplos" aria-live="polite"></div>
+    <div id="jardin-palabra" aria-hidden="true"></div>
+    <p class="referencia" id="palabra-referencia"></p>
+    <label class="carga-pregunta" for="reflexion-palabra">¿Qué te dice hoy?</label>
+    <textarea id="reflexion-palabra" class="respuesta" maxlength="600" rows="3"
+      placeholder="Escríbelo como te salga… las palabras de luz harán florecer el jardín."></textarea>
+    <div class="acciones">
+      <button id="btn-guardar-reflexion" class="sereno" type="button">guardar en mi diario</button>
+    </div>
+    <p class="nota" id="aviso-palabra" aria-live="polite"></p>
     <div class="diario" aria-label="Diario del alma">
       <p class="etiqueta">Diario del alma</p>
       <p class="nota">Solo en este dispositivo. Nadie más lo ve. Puedes borrarlo cuando quieras.</p>
@@ -169,8 +203,10 @@
 
   <!-- 7 · EL SELLO: el gesto final -->
   <section class="estacion" data-clave="sello" aria-label="El Sello" hidden>
-    <p class="nombre-estacion">El Sello</p>
-    <div class="introspeccion" data-introspeccion="sello"></div>
+    <p class="nombre-estacion">El Sello · estampa y lleva la bendición</p>
+    <blockquote class="versiculo" id="sello-texto"></blockquote>
+    <p class="referencia" id="sello-referencia"></p>
+    <p class="pregunta" id="sello-pregunta"></p>
     <p class="frase-salida" id="frase-salida"></p>
     <label class="casilla"><input type="checkbox" id="tarjeta-favorito"> Usar mi versículo favorito en la tarjeta</label>
     <label class="casilla"><input type="checkbox" id="incluir-farol"> Incluir mi último farol en la tarjeta</label>
@@ -183,6 +219,10 @@
   </section>
 
   <!-- Avance sereno: sello de la estación y siguiente paso, sin menú -->
+  <div class="progreso" aria-live="polite">
+    <div class="progreso-barra"><span id="progreso-relleno"></span></div>
+    <p class="nota" id="progreso-texto"></p>
+  </div>
   <div class="avance">
     <button id="btn-sello" type="button" aria-label="Presionar el sello de esta estación">
       <span class="sello-circulo" aria-hidden="true">温</span>
@@ -195,7 +235,7 @@
   </nav>
 </main>
 
-<!-- Pausa sagrada: tras 90 s sin tocar nada, un versículo y «Sigo aquí» -->
+<!-- Pausa sagrada: ya no interrumpe; queda como refugio manual -->
 <div id="pausa-sagrada" hidden role="dialog" aria-label="Pausa sagrada">
   <blockquote class="versiculo" id="pausa-versiculo"></blockquote>
   <p class="referencia" id="pausa-referencia"></p>

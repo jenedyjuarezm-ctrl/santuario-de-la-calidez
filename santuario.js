@@ -424,12 +424,12 @@
     }
     // Las siete estaciones del rito (brief de la habitación cálida).
     const ESTACIONES_RITO = [
-        { clave: 'umbral', nombre: 'El Umbral', gesto: 'respirar', versiculoId: 'salmo-46-10' },
-        { clave: 'luz', nombre: 'La Luz', gesto: 'recibir', versiculoId: 'salmo-143-8' },
-        { clave: 'agua', nombre: 'El Agua', gesto: 'tocar', versiculoId: 'juan-4-14' },
-        { clave: 'fuego', nombre: 'El Fuego', gesto: 'encender', versiculoId: 'salmo-4-8' },
-        { clave: 'silencio', nombre: 'El Silencio', gesto: 'estar', versiculoId: 'mateo-11-28' },
-        { clave: 'palabra', nombre: 'La Palabra', gesto: 'escribir', versiculoId: 'eclesiastes-3-1' },
+        { clave: 'umbral', nombre: 'El Umbral', gesto: 'contar tu carga', versiculoId: 'salmo-46-10' },
+        { clave: 'luz', nombre: 'La Luz', gesto: 'tocar el amanecer', versiculoId: 'salmo-143-8' },
+        { clave: 'agua', nombre: 'El Agua', gesto: 'reunir los koi', versiculoId: 'juan-4-14' },
+        { clave: 'fuego', nombre: 'El Fuego', gesto: 'encender faroles', versiculoId: 'salmo-4-8' },
+        { clave: 'silencio', nombre: 'El Silencio', gesto: 'estar un momento', versiculoId: 'mateo-11-28' },
+        { clave: 'palabra', nombre: 'La Palabra', gesto: 'completar y florecer', versiculoId: 'eclesiastes-3-1' },
         { clave: 'sello', nombre: 'El Sello', gesto: 'sellar', versiculoId: 'numeros-6-24-26' }
     ];
     const VERSICULO_ESTACION = {
@@ -737,6 +737,120 @@
             puntuaciones: {} };
     }
 
+
+    // ---------- Ritmo vivo: cero esperas obligadas ----------
+    // La calma se ofrece, nunca se impone: todo responde al toque y
+    // siempre hay un «seguir» disponible. Estos números son el contrato.
+    const RITMO = {
+        vacioMs: 0,               // fuera los vacíos de 2 s entre pasos
+        transicionMs: 600,        // fade entre estaciones, no 2,4 s
+        typewriterMs: 16,         // escritura ágil, completable al tocar
+        respiracionBienvenida: 1, // una respiración, saltable con un toque
+        silencioSegundos: 20      // sugeridos, salir cuando quiera
+    };
+
+    // Micro-eventos suaves: que dos visitas no se sientan idénticas.
+    const MICRO_EVENTOS = [
+        { clave: 'luciernaga', frase: 'Una luciérnaga cruza la habitación.' },
+        { clave: 'campana', frase: 'Una campana lejana suena una vez.' },
+        { clave: 'petalo', frase: 'Un pétalo cae sobre la palabra.' },
+        { clave: 'koi', frase: 'Un koi salta en el estanque.' },
+        { clave: 'brasa', frase: 'Una brasa sube y se apaga en luz.' }
+    ];
+    const MICRO_FRASES = [
+        'La luz también sabe jugar.',
+        'Quédate lo que quieras; vete cuando quieras.',
+        'Cada visita enciende algo distinto.',
+        'La Palabra no tiene prisa, y tú tampoco.',
+        'Toca lo que brilla: todo responde.'
+    ];
+    // `aleatorio` inyectable (0..1) para poder probarlo sin azar.
+    function microEvento(aleatorio) {
+        const r = typeof aleatorio === 'number' ? aleatorio : Math.random();
+        return MICRO_EVENTOS[Math.floor(r * MICRO_EVENTOS.length) % MICRO_EVENTOS.length];
+    }
+    function microFrase(fecha, visita) {
+        return MICRO_FRASES[hashTexto(claveFecha(fecha) + '|micro|' + (visita || 0)) % MICRO_FRASES.length];
+    }
+
+    // Orden sugerido completo según la puerta o la necesidad escuchada:
+    // empieza donde la persona está y luego recorre el resto sin repetir.
+    const DESTINO_NECESIDAD = {
+        cansancio: 'silencio', miedo: 'agua', tristeza: 'fuego', soledad: 'fuego',
+        decision: 'luz', culpa: 'palabra', enfermedad: 'fuego', gratitud: 'fuego',
+        enojo: 'agua', esperanza: 'luz', provision: 'palabra'
+    };
+    function ordenDesde(destino) {
+        const claves = ESTACIONES_RITO.map((e) => e.clave);
+        if (!claves.includes(destino)) return claves;
+        return [destino, ...claves.filter((c) => c !== destino && c !== 'sello'), 'sello'];
+    }
+    function ordenSegunPuerta(clave) {
+        const p = PUERTAS[clave];
+        return p ? ordenDesde(p.destino) : ordenDesde('umbral');
+    }
+    function ordenSegunNecesidad(necesidad) {
+        return ordenDesde(DESTINO_NECESIDAD[necesidad] || 'umbral');
+    }
+    // Progreso visible sin menú pesado: estaciones selladas de siete.
+    function progresoEstaciones(sellos, actual) {
+        const limpios = sanearSellos(sellos);
+        return {
+            hechas: limpios.length, total: ESTACIONES_RITO.length,
+            porcentaje: Math.round(limpios.length / ESTACIONES_RITO.length * 100),
+            actual: actual || null
+        };
+    }
+
+    // Mecánicas por estación (lógica pura):
+    // La Luz: cada toque abre un rayo y revela una frase del salmo.
+    function frasesAmanecer(versiculo) {
+        return clausulasVersiculo(versiculo ? versiculo.texto : '');
+    }
+    // El Fuego: faroles apagados, cada uno con una palabra del versículo.
+    function palabrasFaroles(versiculo) {
+        const palabras = String(versiculo ? versiculo.texto : '')
+            .replace(/[;:,.¿?¡!]/g, '').split(/\s+/).filter((w) => w.length > 2);
+        return palabras.slice(0, 6);
+    }
+    // El Agua: los koi se reúnen si están cerca del centro de la corriente.
+    function koiReunidos(posiciones, centro, umbral) {
+        if (!posiciones.length) return false;
+        const limite = umbral || 90;
+        return posiciones.every((k) => Math.hypot(k.x - centro.x, k.y - centro.y) <= limite);
+    }
+    function pasoKoi(koi, destino, fuerza) {
+        const f = fuerza || 0.045;
+        return {
+            x: koi.x + (destino.x - koi.x) * f,
+            y: koi.y + (destino.y - koi.y) * f,
+            angulo: Math.atan2(destino.y - koi.y, destino.x - koi.x)
+        };
+    }
+    // La Palabra: memorización lúdica. Se ocultan palabras con peso y
+    // se ofrecen opciones (la correcta y dos vecinas del versículo).
+    function ejercicioMemoria(versiculo) {
+        const palabras = String(versiculo ? versiculo.texto : '').split(/\s+/).filter(Boolean);
+        const candidatas = palabras
+            .map((palabra, indice) => ({ palabra: palabra.replace(/[;:,.]/g, ''), indice }))
+            .filter((c) => c.palabra.length >= 5);
+        const elegidas = candidatas.filter((_, i) => i % 2 === 0).slice(0, 3);
+        return elegidas.map((elegida, n) => {
+            const vecinas = candidatas.filter((c) => c.palabra !== elegida.palabra)
+                .slice(n, n + 2).map((c) => c.palabra);
+            const opciones = [elegida.palabra, ...vecinas]
+                .sort((a, b) => hashTexto(a + elegida.indice) - hashTexto(b + elegida.indice));
+            return { indice: elegida.indice, respuesta: elegida.palabra, opciones };
+        });
+    }
+    // Palabras clave de la reflexión que hacen florecer el jardín.
+    const PALABRAS_JARDIN = ['gracias', 'paz', 'luz', 'amor', 'esperanza', 'perdon',
+        'descanso', 'confianza', 'alegria', 'gracia', 'fe', 'calma', 'vida', 'corazon'];
+    function floresDeReflexion(texto) {
+        const normalizado = normalizarTexto(texto);
+        return PALABRAS_JARDIN.filter((p) => normalizado.includes(' ' + p + ' '));
+    }
+
     const api = {
         PALABRAS, ESTACIONES, RITMOS, MAX_FAROLES, MAX_TEXTO,
         estacionPorFecha, palabraDelDia, claveFecha,
@@ -749,7 +863,11 @@
         ESTACIONES_RITO, momentoDelDia, temperaturaLuz, versiculoSegunMomento,
         saludoRegreso, FRASES_SALIDA, fraseSalida, sanearSellos, presionarSello,
         NECESIDADES, EJEMPLOS_CARGA, normalizarTexto, clasificarCarga,
-        versiculosNecesidad, versiculoParaNecesidad, escucharCarga, escucharNecesidad
+        versiculosNecesidad, versiculoParaNecesidad, escucharCarga, escucharNecesidad,
+        RITMO, MICRO_EVENTOS, MICRO_FRASES, microEvento, microFrase,
+        DESTINO_NECESIDAD, ordenDesde, ordenSegunPuerta, ordenSegunNecesidad,
+        progresoEstaciones, frasesAmanecer, palabrasFaroles, koiReunidos, pasoKoi,
+        ejercicioMemoria, PALABRAS_JARDIN, floresDeReflexion
     };
 
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

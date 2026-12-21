@@ -7,8 +7,9 @@
     const $ = (id) => document.getElementById(id);
     const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ahora = new Date();
-    const VACIO = reducido ? 500 : 2000; // 2 s de nada entre apariciones
-    const espera = (ms) => new Promise((r) => setTimeout(r, reducido ? Math.min(ms, 500) : ms));
+    // Ritmo vivo: cero esperas obligadas. La calma se ofrece, nunca se impone.
+    const VACIO = S.RITMO.vacioMs;
+    const espera = (ms) => new Promise((r) => setTimeout(r, reducido ? Math.min(ms, 300) : ms));
 
     // ---------- Memoria local: solo en este dispositivo ----------
     const memoria = {};
@@ -206,7 +207,7 @@
             gradoKoto = Math.max(0, Math.min(9, gradoKoto + [ -2, -1, 1, 2 ][Math.floor(Math.random() * 4)]));
             notaKoto(gradoKoto, 0.07);
             programarKoto();
-        }, 9000 + Math.random() * 9000); // una nota cada tanto, casi un recuerdo
+        }, 5000 + Math.random() * 6000); // notas que acompañan sin dormirse
     }
     function fijarSonido(activo) {
         sonidoActivo = activo;
@@ -215,11 +216,11 @@
         if (audio) {
             audio.ctx.resume();
             master.gain.cancelScheduledValues(audio.ctx.currentTime);
-            master.gain.linearRampToValueAtTime(activo ? 0.04 : 0, audio.ctx.currentTime + 2.5);
+            master.gain.linearRampToValueAtTime(activo ? 0.04 : 0, audio.ctx.currentTime + 0.8);
         }
         if (fuegoGain && audio) {
             fuegoGain.gain.linearRampToValueAtTime(
-                actual === 'fuego' && activo ? 0.05 : 0, audio.ctx.currentTime + 3);
+                actual === 'fuego' && activo ? 0.05 : 0, audio.ctx.currentTime + 1);
         }
         programarKoto();
     }
@@ -236,18 +237,26 @@
     async function escribir(el, texto) {
         if (reducido) { el.textContent = texto; return; }
         el.textContent = '';
+        let completar = false;
+        const alTocar = () => { completar = true; };
+        el.addEventListener('pointerdown', alTocar, { once: true });
+        el.title = 'Toca para verlo completo';
         for (const caracter of texto) {
+            if (completar) break;
             el.textContent += caracter;
-            let pausa = 55 + Math.random() * 15; // 55–70 ms, como a mano
-            if (caracter === ',' || caracter === ';') pausa = 340;
-            if (caracter === '.' || caracter === ':') pausa = 520;
+            let pausa = S.RITMO.typewriterMs + Math.random() * 8; // ágil, como una mano viva
+            if (caracter === ',' || caracter === ';') pausa = 90;
+            if (caracter === '.' || caracter === ':') pausa = 140;
             await espera(pausa);
         }
+        el.textContent = texto;
+        el.removeEventListener('pointerdown', alTocar);
     }
 
     // ---------- Estaciones: fade cruzado, nunca cortes ----------
     const CLAVES = S.ESTACIONES_RITO.map((e) => e.clave);
     let actual = 'umbral';
+    let rutaActual = CLAVES.slice(); // cambia según puerta o carga escuchada
     const puntos = document.querySelector('.puntos');
     CLAVES.forEach((clave) => {
         const b = document.createElement('button');
@@ -265,9 +274,13 @@
         $('btn-sello').classList.toggle('sellado', sellos.includes(actual));
         $('btn-siguiente').textContent =
             actual === 'sello' ? 'volver al umbral' : 'seguir →';
+        const progreso = S.progresoEstaciones(sellos, actual);
+        $('progreso-relleno').style.width = progreso.porcentaje + '%';
+        $('progreso-texto').textContent = progreso.hechas + ' de ' + progreso.total +
+            ' estaciones selladas · ' + S.ESTACIONES_RITO.find((e) => e.clave === actual).gesto;
         if (fuegoGain && audio) {
             fuegoGain.gain.linearRampToValueAtTime(
-                actual === 'fuego' && sonidoActivo ? 0.05 : 0, audio.ctx.currentTime + 3);
+                actual === 'fuego' && sonidoActivo ? 0.05 : 0, audio.ctx.currentTime + 1);
         }
     }
     async function irA(clave) {
@@ -276,21 +289,20 @@
         const entrante = document.querySelector('.estacion[data-clave="' + clave + '"]');
         saliente.classList.add('saliendo');
         susurroPapel();
-        await espera(reducido ? 500 : 1400);
+        await espera(reducido ? 250 : S.RITMO.transicionMs);
         saliente.hidden = true; saliente.classList.remove('saliendo', 'activa');
         entrante.hidden = false; entrante.classList.add('activa', 'saliendo');
         actual = clave; ponerFondo(clave); marcarPuntos();
         requestAnimationFrame(() => entrante.classList.remove('saliendo'));
         window.scrollTo({ top: 0, behavior: reducido ? 'auto' : 'smooth' });
-        if (clave !== 'silencio') iniciarIntrospeccion(clave);
+        prepararEstacion(clave);
         if (clave === 'fuego') pintarFaroles();
         if (clave === 'palabra') pintarDiario();
         if (clave === 'sello') $('frase-salida').textContent = S.fraseSalida(new Date());
-        reiniciarPausa();
     }
     $('btn-siguiente').addEventListener('click', () => {
-        const i = CLAVES.indexOf(actual);
-        irA(CLAVES[(i + 1) % CLAVES.length]);
+        const i = rutaActual.indexOf(actual);
+        irA(rutaActual[(i + 1) % rutaActual.length]);
     });
 
     // ---------- El sello: un gesto, sin recompensa ----------
@@ -304,43 +316,17 @@
         setTimeout(() => { btn.classList.remove('presionado'); marcarPuntos(); }, 380);
     });
 
-    // ---------- Introspección: leer → respirar → pregunta → oración ----------
-    // Una sola cosa a la vez, con 2 s de vacío entre apariciones.
-    const introspeccionesHechas = new Set();
-    async function iniciarIntrospeccion(clave) {
-        const caja = document.querySelector('[data-introspeccion="' + clave + '"]');
-        if (!caja || introspeccionesHechas.has(clave)) return;
-        introspeccionesHechas.add(clave);
-        const v = S.versiculoEstacion(clave);
-        if (v) pintarIntrospeccion(caja, v);
-    }
-    // El mismo método para las estaciones y para «Cuéntale tu carga»:
-    // leer → respirar → pregunta → oración, una cosa a la vez.
+    // ---------- Introspección completa: solo en «Cuéntale tu carga» ----------
+    // Leer → respirar → pregunta → oración, en versión ágil: todo visible
+    // de una vez, sin vacíos obligados. Las estaciones tienen su propio
+    // gesto y no repiten este método.
     async function pintarIntrospeccion(caja, v) {
         const token = (caja._token = (caja._token || 0) + 1);
-        const vigente = () => caja._token === token;
         caja.innerHTML = '';
-        const paso = document.createElement('div'); paso.className = 'paso';
         const texto = document.createElement('blockquote'); texto.className = 'versiculo';
         const ref = document.createElement('p'); ref.className = 'referencia'; ref.textContent = v.referencia;
-        paso.append(texto, ref); caja.appendChild(paso);
-        await escribir(texto, v.texto);
-        if (!vigente()) return;
-        await espera(VACIO);
-        if (!vigente()) return;
-        // Respirar con la frase: inhala la primera mitad, exhala la segunda
-        const respiro = document.createElement('div'); respiro.className = 'paso';
-        respiro.innerHTML = '<p class="pregunta"></p>';
-        caja.appendChild(respiro);
-        const frase = respiro.querySelector('.pregunta');
-        frase.textContent = 'inhala… «' + v.inhala + '»';
-        await espera(reducido ? 600 : 4000);
-        if (!vigente()) return;
-        frase.textContent = 'exhala… «' + v.exhala + '»';
-        await espera(VACIO);
-        if (!vigente()) return;
-        // Pregunta al alma, con respuesta privada opcional
-        const pregunta = document.createElement('div'); pregunta.className = 'paso';
+        const respiro = document.createElement('p'); respiro.className = 'pregunta';
+        respiro.textContent = 'inhala… «' + v.inhala + '» · exhala… «' + v.exhala + '»';
         const pq = document.createElement('p'); pq.className = 'pregunta'; pq.textContent = v.pregunta;
         const area = document.createElement('textarea');
         area.className = 'respuesta'; area.maxLength = S.MAX_RESPUESTA;
@@ -349,11 +335,6 @@
         const btnGuardar = document.createElement('button');
         btnGuardar.type = 'button'; btnGuardar.className = 'sereno'; btnGuardar.textContent = 'guardar en mi diario';
         const aviso = document.createElement('p'); aviso.className = 'nota'; aviso.setAttribute('aria-live', 'polite');
-        area.addEventListener('input', () => {
-            area.classList.remove('seca');
-            clearTimeout(area._seca);
-            area._seca = setTimeout(() => area.classList.add('seca'), 3000); // la tinta se seca
-        });
         btnGuardar.addEventListener('click', () => {
             if (!area.value.trim()) { aviso.textContent = 'El silencio también es respuesta.'; return; }
             diario = S.agregarDiario(diario, v.id, area.value, new Date().toISOString());
@@ -361,11 +342,6 @@
             aviso.textContent = 'Guardado en tu diario del alma.';
             pintarDiario();
         });
-        pregunta.append(pq, area, btnGuardar, aviso); caja.appendChild(pregunta);
-        await espera(VACIO);
-        if (!vigente()) return;
-        // Oración breve, o silencio
-        const oracion = document.createElement('div'); oracion.className = 'paso';
         const po = document.createElement('p'); po.className = 'oracion'; po.textContent = v.oracion;
         const btnFav = document.createElement('button');
         btnFav.type = 'button'; btnFav.className = 'sereno';
@@ -376,9 +352,179 @@
         btnFav.addEventListener('click', () => {
             favoritos = S.alternarFavorito(favoritos, v.id);
             guardar('favoritos', favoritos); pintarFav(); pintarDiario();
+            notaKoto(8, 0.07);
         });
         pintarFav();
-        oracion.append(po, btnFav); caja.appendChild(oracion);
+        caja.append(texto, ref, respiro, pq, area, btnGuardar, aviso, po, btnFav);
+        await escribir(texto, v.texto); // ágil y completable al tocar
+        if (caja._token !== token) return;
+    }
+
+    // ---------- Cada estación, su propio gesto ----------
+    const preparadas = new Set();
+    function prepararEstacion(clave) {
+        if (clave === 'luz') prepararLuz();
+        if (clave === 'agua') prepararAgua();
+        if (clave === 'fuego') prepararFuego();
+        if (clave === 'palabra') prepararPalabra();
+        if (clave === 'sello' && !preparadas.has('sello')) {
+            preparadas.add('sello');
+            const v = S.versiculoEstacion('sello');
+            $('sello-texto').textContent = v.texto;
+            $('sello-referencia').textContent = v.referencia;
+            $('sello-pregunta').textContent = v.pregunta;
+        }
+    }
+
+    // La Luz: tocar el amanecer abre rayos y revela frases del salmo.
+    let rayosAbiertos = 0;
+    function prepararLuz() {
+        if (preparadas.has('luz')) return;
+        preparadas.add('luz');
+        const v = S.versiculoEstacion('luz');
+        const frases = S.frasesAmanecer(v);
+        $('luz-referencia').textContent = v.referencia;
+        $('luz-pregunta').textContent = v.pregunta;
+        $('sol-amanecer').addEventListener('click', () => {
+            if (rayosAbiertos >= frases.length) { notaKoto(9, 0.08); return; }
+            const frase = document.createElement('p');
+            frase.className = 'frase-amanecer';
+            frase.textContent = frases[rayosAbiertos];
+            $('frases-amanecer').appendChild(frase);
+            rayosAbiertos += 1;
+            $('rayos-luz').style.setProperty('--rayos', rayosAbiertos);
+            $('sol-amanecer').style.setProperty('--amanecer', rayosAbiertos / frases.length);
+            notaKoto(3 + rayosAbiertos * 2, 0.1); // cada rayo, una nota más alta
+            if (navigator.vibrate) navigator.vibrate([10]);
+            if (rayosAbiertos >= frases.length) {
+                $('sol-amanecer').classList.add('amanecido');
+                $('sol-amanecer').querySelector('.sol-texto').textContent = 'ya amaneció ☀';
+                $('luz-referencia').hidden = false;
+                $('luz-pregunta').hidden = false;
+                campana(392, 0.1, 4);
+            }
+        });
+    }
+
+    // El Agua: arrastrar crea corriente, los koi se reúnen en el centro.
+    let koi = [], corriente = null, aguaRevelada = false;
+    function prepararAgua() {
+        if (preparadas.has('agua')) return;
+        preparadas.add('agua');
+        dimensionarEstanque();
+        const v = S.versiculoEstacion('agua');
+        $('agua-texto').textContent = v.texto;
+        $('agua-referencia').textContent = v.referencia;
+        $('agua-pregunta').textContent = v.pregunta;
+        const revelar = () => {
+            if (aguaRevelada) return;
+            aguaRevelada = true;
+            $('versiculo-agua').hidden = false;
+            $('btn-mostrar-agua').hidden = true;
+            $('nota-agua').textContent = 'Los koi se reunieron. El agua guarda la palabra.';
+            campana(329.63, 0.1, 4);
+        };
+        $('btn-mostrar-agua').addEventListener('click', revelar);
+        lienzo._revelarAgua = revelar;
+    }
+
+    // El Fuego: faroles apagados con palabras del salmo de la noche.
+    function prepararFuego() {
+        if (preparadas.has('fuego')) return;
+        preparadas.add('fuego');
+        const v = S.versiculoEstacion('fuego');
+        const palabras = S.palabrasFaroles(v);
+        const caja = $('faroles-palabra');
+        let encendidos = 0;
+        palabras.forEach((palabra, i) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'farol-palabra';
+            b.innerHTML = '<span class="luz" aria-hidden="true"></span><small></small>';
+            b.querySelector('small').textContent = palabra;
+            b.setAttribute('aria-label', 'Encender el farol de la palabra ' + palabra);
+            b.addEventListener('click', () => {
+                if (b.classList.contains('encendido')) { notaKoto(5 + i, 0.06); return; }
+                b.classList.add('encendido');
+                encendidos += 1;
+                notaKoto(4 + encendidos, 0.09);
+                if (navigator.vibrate) navigator.vibrate([10]);
+                if (encendidos >= palabras.length) {
+                    $('fuego-texto').textContent = v.texto;
+                    $('fuego-texto').hidden = false;
+                    $('fuego-referencia').textContent = v.referencia + ' · ' + v.pregunta;
+                    $('fuego-referencia').hidden = false;
+                    campana(261.63, 0.12, 5);
+                }
+            });
+            caja.appendChild(b);
+        });
+    }
+
+    // La Palabra: completar el versículo y ver florecer el jardín.
+    function prepararPalabra() {
+        if (preparadas.has('palabra')) return;
+        preparadas.add('palabra');
+        const v = S.versiculoEstacion('palabra');
+        $('palabra-referencia').textContent = v.referencia;
+        const ejercicio = S.ejercicioMemoria(v);
+        const palabras = v.texto.split(/\s+/);
+        let paso = 0, flores = 0;
+        const jardin = $('jardin-palabra');
+        const florecer = () => {
+            flores += 1;
+            const flor = document.createElement('span');
+            flor.className = 'flor';
+            flor.textContent = ['🌸', '🌼', '🌷', '🪷'][flores % 4];
+            flor.style.left = (8 + (flores * 23) % 84) + '%';
+            flor.style.bottom = (flores % 3) * 14 + 'px';
+            jardin.appendChild(flor);
+        };
+        const pintarMemoria = () => {
+            const ocultos = new Set(ejercicio.slice(paso).map((e) => e.indice));
+            $('memoria-texto').textContent = palabras
+                .map((palabra, i) => ocultos.has(i) ? '＿＿＿' : palabra).join(' ');
+            const opciones = $('memoria-opciones');
+            opciones.innerHTML = '';
+            if (paso >= ejercicio.length) {
+                const fin = document.createElement('p');
+                fin.className = 'pregunta';
+                fin.textContent = 'Lo llevas en el alma. ' + v.pregunta;
+                opciones.appendChild(fin);
+                return;
+            }
+            ejercicio[paso].opciones.forEach((opcion) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.textContent = opcion;
+                b.addEventListener('click', () => {
+                    if (opcion === ejercicio[paso].respuesta) {
+                        paso += 1; florecer(); notaKoto(6 + paso * 2, 0.09);
+                        if (navigator.vibrate) navigator.vibrate([10]);
+                        pintarMemoria();
+                    } else {
+                        b.classList.add('no-es');
+                        notaKoto(1, 0.05);
+                        $('aviso-palabra').textContent = 'Esa no es, pero casi: prueba otra, sin prisa.';
+                    }
+                });
+                opciones.appendChild(b);
+            });
+        };
+        pintarMemoria();
+        // Escribir también florece: palabras de luz en la reflexión.
+        let floresEscritas = 0;
+        $('reflexion-palabra').addEventListener('input', (e) => {
+            const encontradas = S.floresDeReflexion(e.target.value).length;
+            while (floresEscritas < encontradas) { floresEscritas += 1; florecer(); notaKoto(7, 0.05); }
+        });
+        $('btn-guardar-reflexion').addEventListener('click', () => {
+            const texto = $('reflexion-palabra').value.trim();
+            if (!texto) { $('aviso-palabra').textContent = 'El silencio también es respuesta.'; return; }
+            diario = S.agregarDiario(diario, v.id, texto, new Date().toISOString());
+            guardar('diario', diario);
+            $('reflexion-palabra').value = '';
+            $('aviso-palabra').textContent = 'Guardado en tu diario del alma.';
+            pintarDiario();
+        });
     }
 
     // ---------- Versículo de hoy: según la hora y la estación ----------
@@ -399,25 +545,24 @@
         guardar('favoritos', favoritos); pintarVersiculoDia();
     });
 
-    // ---------- Tres puertas: entrar según cómo se llega ----------
+    // ---------- Puertas: entrar según cómo se llega, sin esperas ----------
     document.querySelectorAll('[data-puerta]').forEach((b) => {
-        b.addEventListener('click', async () => {
-            const p = S.puerta(b.dataset.puerta);
-            if (!p) return;
+        b.addEventListener('click', () => {
+            const puertaElegida = S.puerta(b.dataset.puerta);
+            if (!puertaElegida) return;
+            rutaActual = S.ordenSegunPuerta(b.dataset.puerta);
+            notaKoto(4, 0.08);
             if (b.dataset.puerta === 'contarlo') {
-                $('puerta-mensaje').textContent = p.bienvenida;
+                $('puerta-mensaje').textContent = puertaElegida.bienvenida;
+                $('texto-carga').focus();
                 $('form-carga').scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'center' });
-                setTimeout(() => $('texto-carga').focus(), reducido ? 100 : 900);
                 return;
             }
-            const v = S.versiculoPorId(p.versiculoId);
-            $('puerta-mensaje').textContent = p.bienvenida + ' «' + v.texto + '» — ' + v.referencia;
-            notaKoto(4, 0.08);
-            await espera(reducido ? 600 : 2600);
-            irA(p.destino);
+            const v = S.versiculoPorId(puertaElegida.versiculoId);
+            $('puerta-mensaje').textContent = puertaElegida.bienvenida + ' «' + v.texto + '» — ' + v.referencia;
+            irA(puertaElegida.destino); // ya, sin cuenta atrás
         });
     });
-
 
     // ---------- «Cuéntale tu carga»: escuchar primero ----------
     // Todo local: el texto no se envía ni se guarda salvo que la
@@ -453,6 +598,7 @@
     });
     function mostrarRespuestaCarga(texto, resultado, desplazamiento) {
         cargaActual = { texto, resultado, desplazamiento };
+        if (resultado.necesidad) rutaActual = S.ordenSegunNecesidad(resultado.necesidad);
         const caja = $('respuesta-carga');
         caja.hidden = false;
         $('acogida-carga').textContent = resultado.acogida;
@@ -523,21 +669,27 @@
             versiculoCargaTarjeta.referencia + '.';
     });
 
-    // ---------- Umbral: encender la luz y respirar tres ciclos ----------
+    // ---------- Umbral: una respiración de bienvenida, saltable ----------
+    let respiracionSaltada = false;
+    $('circulo-umbral').addEventListener('click', () => {
+        respiracionSaltada = true;
+        $('circulo-umbral').classList.remove('inhalando');
+        $('fase-umbral').textContent = 'Cuéntanos tu carga, o elige tu puerta.';
+        $('texto-carga').focus();
+        notaKoto(6, 0.07);
+    });
     async function respirarUmbral() {
         const circulo = $('circulo-umbral'), fase = $('fase-umbral');
-        for (let ciclo = 0; ciclo < 3; ciclo++) {
-            fase.textContent = 'inhala…';
-            circulo.classList.add('inhalando');
-            await espera(4000);
-            fase.textContent = 'exhala…';
-            circulo.classList.remove('inhalando');
-            await espera(4000);
-        }
-        fase.textContent = '';
-        await espera(VACIO);
         pintarVersiculoDia();
-        $('bloque-versiculo-dia').hidden = false;
+        // La carga manda desde el primer segundo; respirar acompaña, no bloquea.
+        fase.textContent = 'inhala… (toca el círculo para seguir)';
+        circulo.classList.add('inhalando');
+        await espera(3200);
+        if (respiracionSaltada) return;
+        fase.textContent = 'exhala… y cuéntanos tu carga';
+        circulo.classList.remove('inhalando');
+        await espera(3200);
+        if (!respiracionSaltada) fase.textContent = 'Cuéntanos tu carga, o elige tu puerta.';
     }
     $('btn-encender').addEventListener('click', async () => {
         if (navigator.vibrate) navigator.vibrate([15]);
@@ -545,31 +697,57 @@
         fijarSonido(true); // el gesto enciende luz y sonido a la vez
         guardar('ultima-visita', new Date().toISOString());
         const umbral = $('umbral-inicial');
-        // Eco de la última visita: la luz tarda 1 s más en encenderse
-        await espera(saludo ? 1000 : 0);
         umbral.classList.add('apagandose');
         $('habitacion').hidden = false;
         document.body.classList.add('encendido');
         ponerFondo('umbral'); marcarPuntos();
-        setTimeout(() => { umbral.hidden = true; }, reducido ? 600 : 3600);
-        reiniciarPausa();
+        setTimeout(() => { umbral.hidden = true; }, reducido ? 300 : 650);
         respirarUmbral();
+        programarMicroEvento();
     });
 
-    // ---------- Estanque: ondas que se disuelven en 6 s ----------
+    // ---------- Estanque: corriente, ondas y koi que se reúnen ----------
     const lienzo = $('lienzo-estanque');
     const ctxE = lienzo.getContext('2d');
     let ondas = [];
     function dimensionarEstanque() {
         const r = lienzo.getBoundingClientRect();
         lienzo.width = Math.max(280, r.width); lienzo.height = 300;
+        if (!koi.length) {
+            koi = Array.from({ length: 5 }, (_, i) => ({
+                x: 50 + (i * 97) % Math.max(120, lienzo.width - 90),
+                y: 45 + (i * 61) % 210,
+                angulo: i, tono: i % 2 ? '#f3e2c7' : '#e8834f'
+            }));
+        }
     }
     dimensionarEstanque(); window.addEventListener('resize', dimensionarEstanque);
-    lienzo.addEventListener('pointerdown', (e) => {
+    function puntoEstanque(e) {
         const r = lienzo.getBoundingClientRect();
-        ondas.push({ x: e.clientX - r.left, y: e.clientY - r.top, inicio: performance.now() });
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    lienzo.addEventListener('pointerdown', (e) => {
+        corriente = puntoEstanque(e);
+        ondas.push({ x: corriente.x, y: corriente.y, inicio: performance.now() });
         notaKoto(7, 0.05);
     });
+    lienzo.addEventListener('pointermove', (e) => {
+        if (e.buttons || e.pointerType === 'touch') corriente = puntoEstanque(e);
+    });
+    lienzo.addEventListener('pointerup', () => { corriente = null; });
+    lienzo.addEventListener('pointerleave', () => { corriente = null; });
+    function dibujarKoi(k, t) {
+        const cola = Math.sin(t / 180 + k.x * 0.05) * 0.45;
+        ctxE.save();
+        ctxE.translate(k.x, k.y); ctxE.rotate(k.angulo || 0);
+        ctxE.fillStyle = k.tono;
+        ctxE.beginPath(); ctxE.ellipse(0, 0, 17, 7, 0, 0, Math.PI * 2); ctxE.fill();
+        ctxE.rotate(cola);
+        ctxE.beginPath();
+        ctxE.moveTo(-15, 0); ctxE.lineTo(-27, -8); ctxE.lineTo(-27, 8); ctxE.closePath();
+        ctxE.fillStyle = 'rgba(243,226,199,0.75)'; ctxE.fill();
+        ctxE.restore();
+    }
     (function animarEstanque() {
         requestAnimationFrame(animarEstanque);
         if (actual !== 'agua' || document.hidden) return;
@@ -586,6 +764,16 @@
                 ctxE.lineWidth = 1.4; ctxE.stroke();
             }
         }
+        const centro = { x: lienzo.width / 2, y: lienzo.height / 2 };
+        koi = koi.map((k, i) => {
+            const destino = corriente
+                ? { x: corriente.x + Math.cos(i * 1.26) * 34, y: corriente.y + Math.sin(i * 1.26) * 24 }
+                : { x: k.x + Math.sin(t / 2400 + i * 2) * 0.35, y: k.y + Math.cos(t / 2900 + i) * 0.25 };
+            const paso = S.pasoKoi(k, destino, corriente ? 0.055 : 0.2);
+            return { ...k, ...paso };
+        });
+        koi.forEach((k) => dibujarKoi(k, t));
+        if (corriente && S.koiReunidos(koi, centro, 105) && lienzo._revelarAgua) lienzo._revelarAgua();
     })();
 
     // ---------- Faroles de oración y regalo ----------
@@ -654,13 +842,31 @@
         });
     })();
 
-    // ---------- Silencio: 60 s sin texto, salir cuando quiera ----------
+    // ---------- Silencio: 20 segundos sugeridos, salir cuando quiera ----------
     let silencioTimer = null;
-    $('btn-silencio').addEventListener('click', async () => {
+    function terminarSilencio() {
+        clearInterval(silencioTimer); silencioTimer = null;
+        $('circulo-silencio').classList.remove('inhalando');
+        $('fase-silencio').textContent = '';
+        $('btn-silencio').hidden = false;
+        $('btn-terminar-silencio').hidden = true;
+        $('btn-mostrar-silencio').hidden = true;
+        $('nota-silencio').hidden = false;
+        $('nota-silencio').textContent = 'El silencio también te espera.';
+        const v = S.versiculoEstacion('silencio');
+        $('silencio-texto').textContent = v.texto;
+        $('silencio-referencia').textContent = v.referencia;
+        $('silencio-pregunta').textContent = v.pregunta;
+        $('versiculo-silencio').hidden = false;
+        campana(196, 0.12, 5);
+    }
+    $('btn-silencio').addEventListener('click', () => {
         const circulo = $('circulo-silencio'), fase = $('fase-silencio');
         $('btn-silencio').hidden = true;
+        $('btn-mostrar-silencio').hidden = true;
+        $('btn-terminar-silencio').hidden = false;
         $('nota-silencio').hidden = true;
-        const fin = Date.now() + 60000;
+        const fin = Date.now() + S.RITMO.silencioSegundos * 1000;
         let inhalando = false;
         const latir = () => {
             inhalando = !inhalando;
@@ -669,19 +875,12 @@
         };
         latir();
         silencioTimer = setInterval(() => {
-            if (Date.now() >= fin) {
-                clearInterval(silencioTimer);
-                fase.textContent = '';
-                campana(196, 0.14, 6);
-                $('btn-silencio').hidden = false;
-                $('nota-silencio').hidden = false;
-                $('nota-silencio').textContent = 'El silencio también te espera.';
-                iniciarIntrospeccion('silencio');
-                return;
-            }
-            latir();
-        }, 4000);
+            if (Date.now() >= fin) terminarSilencio();
+            else latir();
+        }, 3200);
     });
+    $('btn-terminar-silencio').addEventListener('click', terminarSilencio);
+    $('btn-mostrar-silencio').addEventListener('click', terminarSilencio);
 
     // ---------- Diario del alma y favoritos ----------
     function pintarDiario() {
@@ -813,30 +1012,46 @@
     $('btn-quedarme').addEventListener('click', () => {
         $('despedida').hidden = true;
         if (audio && sonidoActivo) master.gain.linearRampToValueAtTime(0.04, audio.ctx.currentTime + 2.5);
-        reiniciarPausa();
     });
 
-    // ---------- Pausa sagrada: 90 s de inactividad ----------
-    let pausaTimer = null;
-    function reiniciarPausa() {
-        clearTimeout(pausaTimer);
-        if (!document.body.classList.contains('encendido')) return;
-        pausaTimer = setTimeout(() => {
-            const v = S.versiculoEstacion(actual) || versiculoHoy;
-            $('pausa-versiculo').textContent = v.texto;
-            $('pausa-referencia').textContent = v.referencia;
-            $('pausa-sagrada').hidden = false;
-        }, 90000);
+    // ---------- Sorpresa suave: micro-eventos y respuesta al toque ----------
+    // Nada interrumpe: una luciérnaga, una campana, un pétalo, un koi.
+    let microTimer = null, visitas = leer('visitas', 0);
+    function programarMicroEvento() {
+        clearTimeout(microTimer);
+        microTimer = setTimeout(() => {
+            if (document.hidden || !document.body.classList.contains('encendido')) {
+                programarMicroEvento(); return;
+            }
+            const evento = S.microEvento(Math.random());
+            const caja = $('micro-evento');
+            caja.className = 'micro-' + evento.clave;
+            caja.textContent = { luciernaga: '✦', campana: '♪', petalo: '🌸', koi: '🐠', brasa: '·' }[evento.clave];
+            caja.style.left = (12 + Math.random() * 76) + 'vw';
+            caja.style.top = (18 + Math.random() * 55) + 'vh';
+            if (evento.clave === 'campana') campana(523.25, 0.05, 3);
+            if (evento.clave === 'koi' && actual === 'agua') notaKoto(9, 0.05);
+            const frase = $('micro-frase');
+            frase.textContent = evento.frase + ' ' + S.microFrase(new Date(), visitas);
+            frase.hidden = false;
+            setTimeout(() => { frase.hidden = true; caja.className = ''; caja.textContent = ''; }, reducido ? 1200 : 3600);
+            programarMicroEvento();
+        }, 16000 + Math.random() * 18000);
     }
-    ['pointerdown', 'keydown', 'touchstart'].forEach((evento) =>
-        window.addEventListener(evento, () => {
-            if ($('pausa-sagrada').hidden) reiniciarPausa();
-        }, { passive: true }));
-    $('btn-sigo-aqui').addEventListener('click', () => {
-        $('pausa-sagrada').hidden = true;
-        reiniciarPausa();
-    });
+    visitas = (typeof visitas === 'number' ? visitas : 0) + 1;
+    guardar('visitas', visitas);
+    // Cada toque responde con luz: un pulso cálido donde tocó la mano.
+    window.addEventListener('pointerdown', (e) => {
+        if (reducido || !document.body.classList.contains('encendido')) return;
+        const pulso = document.createElement('span');
+        pulso.className = 'pulso-toque';
+        pulso.style.left = e.clientX + 'px';
+        pulso.style.top = e.clientY + 'px';
+        document.body.appendChild(pulso);
+        setTimeout(() => pulso.remove(), 750);
+    }, { passive: true });
+    $('btn-sigo-aqui').addEventListener('click', () => { $('pausa-sagrada').hidden = true; });
 
-    ponerFondo('umbral');
+    ponerFondo('umbral'); marcarPuntos();
     marcarPuntos();
 })();

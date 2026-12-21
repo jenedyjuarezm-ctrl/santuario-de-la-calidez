@@ -5,7 +5,9 @@ misión es que una persona llegue —tal vez sin sensibilidad, tal vez
 cansada, tal vez escéptica— y **sienta algo antes de entenderlo**. No es
 una página con contenido religioso: es un umbral de luz, sonido, ritmo y
 cuerpo. Sin menús, sin grids, sin «bienvenido a»: se entra en penumbra y
-la habitación envuelve en capas lentas.
+la habitación envuelve en capas vivas. **La calma se ofrece, nunca se
+impone:** cero esperas obligadas, respuesta inmediata a cada toque y
+un «seguir» siempre disponible.
 
 Publicado en https://jenedyjuarezm-ctrl.github.io/santuario-de-la-calidez/
 
@@ -13,9 +15,10 @@ Publicado en https://jenedyjuarezm-ctrl.github.io/santuario-de-la-calidez/
 
 - **Segundos 0–10, el umbral.** Pantalla casi negra, una frase en serif:
   «Respira una vez antes de entrar.» Un único botón, «Encender la luz».
-  Al pulsarlo, la escena aparece en 3–4 segundos y solo entonces nace el
-  sonido. Después, un círculo respira contigo (4 s inhala, 4 s exhala,
-  tres ciclos, sin botón de saltar; «Salir» siempre visible).
+  Al pulsarlo la habitación aparece en menos de un segundo, nace el
+  sonido y «Cuéntale tu carga» ya está delante, protagonista. Una sola
+  respiración de bienvenida acompaña sin bloquear: tocar el círculo la
+  salta. «Salir» y «seguir» siempre visibles.
 - **La palabra de hoy.** Versículo elegido según la **hora real**
   (mañana/tarde/noche) y la estación del año; al volver otro día es otro.
   Si ya estuviste, la habitación saluda: «Volviste. La luz te estaba
@@ -34,32 +37,40 @@ Publicado en https://jenedyjuarezm-ctrl.github.io/santuario-de-la-calidez/
   y su versículo, guardarla en el diario o llevarla a la tarjeta. Si no
   reconoce lo escrito, responde con ternura, ofrece la palabra de hoy y
   botones para nombrar cómo se siente; nunca un error frío.
-- **Ritmo litúrgico.** Una sola cosa a la vez, con 2 segundos de vacío
-  entre apariciones. El versículo se escribe letra a letra (55–70 ms,
-  pausas en comas y puntos), como a mano. En cada estación: leer →
-  respirar con la frase → pregunta al alma → oración o silencio.
+- **Ritmo vivo.** Cero esperas obligadas: fuera los vacíos de 2 s,
+  transiciones de 0,6 s, escritura ágil completable al tocar y un pulso
+  de luz donde toca la mano. Cada estación tiene **su propio gesto** y
+  ninguna repite el método completo. Micro-eventos suaves (una
+  luciérnaga, una campana, un pétalo, un koi que salta) y microfrases
+  rotativas hacen que dos visitas no se sientan idénticas; el orden
+  sugerido cambia según la puerta o la necesidad escuchada.
 - **El sello.** Al final de cada estación puedes presionar un círculo que
   se hunde con un sonido grave y breve. Sin recompensa, sin puntos, sin
   insignia: solo el gesto.
 
 ## Las siete estaciones
 
-1. **El Umbral** — entrada, respiración y la palabra de hoy (Salmo 46:10).
-2. **La Luz** — salmo de la mañana, luz dorada (Salmo 143:8).
-3. **El Agua** — Juan 4:14 y un estanque táctil cuyas ondas se disuelven
-   en 6 segundos.
-4. **El Fuego** — salmo de la noche (Salmo 4:8), brasas, chimenea lejana
-   y los **faroles de oración**: encender, y **regalar por enlace** con su
-   versículo, sin servidor.
-5. **El Silencio** — 60 segundos sin texto, solo el círculo y el sonido;
-   salir cuando se quiera (Mateo 11:28 al volver la palabra).
-6. **La Palabra** — versículo y reflexión escrita opcional en el **diario
-   del alma**, privado y borrable; la tinta se seca despacio.
-7. **El Sello** — bendición (Números 6:24-26), tarjeta de hoy y una salida
-   que dice «vuelve cuando quieras», con frases rotativas.
+1. **El Umbral** — encender la luz, una respiración saltable y
+   «Cuéntale tu carga» protagonista inmediato (Salmo 46:10).
+2. **La Luz** — tocar el amanecer: cada toque abre un rayo, suena una
+   nota de koto más alta y revela una frase del Salmo 143:8; al
+   completar, el sol sale.
+3. **El Agua** — arrastrar el dedo crea corriente y cinco koi la siguen;
+   al reunirlos en el centro aparece Juan 4:14. Tocar hace ondas.
+4. **El Fuego** — faroles apagados con palabras del Salmo 4:8 que se
+   encienden tocándolos; además, los **faroles de oración** y
+   **regalar por enlace** con su versículo, sin servidor.
+5. **El Silencio** — 20 segundos sugeridos y opcionales, sin cuenta
+   atrás visible; terminar cuando se quiera y recibir Mateo 11:28.
+6. **La Palabra** — memorización lúdica: completar Eclesiastés 3:1
+   tocando la palabra que falta y ver florecer el jardín; escribir la
+   reflexión también florece con palabras de luz. Diario privado.
+7. **El Sello** — bendición inmediata (Números 6:24-26), estampar,
+   tarjeta de hoy y una salida que dice «vuelve cuando quieras».
 
-Navegación mínima: botón sereno «seguir» y nombres pequeños de estación.
-Transiciones con fade cruzado de 2–3 segundos, nunca cortes.
+Navegación mínima: «seguir» siempre disponible, progreso visible de
+estaciones selladas y nombres pequeños de estación. Transiciones de
+0,6 segundos.
 
 ## Capas sensoriales
 
@@ -79,9 +90,9 @@ Transiciones con fade cruzado de 2–3 segundos, nunca cortes.
 - **Ilustraciones anime** (`assets/`, generadas para el proyecto): se
   intuyen muy atenuadas bajo la penumbra; la habitación manda.
 - **Modo reflexión** (columna de 480 px, luz al 60 %, sonido casi en
-  silencio), **modo solo versículo** a pantalla completa y **pausa
-  sagrada** tras 90 segundos de inactividad: un versículo centrado y
-  «Sigo aquí». Háptico sutil (`vibrate([15])`) en umbral y sello.
+  silencio) y **modo solo versículo** a pantalla completa. Nada
+  interrumpe por inactividad: en su lugar, micro-eventos suaves.
+  Háptico sutil en umbral, sello y gestos de estación.
 
 ## Seguridad emocional y accesibilidad
 

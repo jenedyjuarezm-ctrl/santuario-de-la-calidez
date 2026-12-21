@@ -313,3 +313,72 @@ test('cuarta puerta: quiero contarlo', () => {
         assert.ok(S.clasificarCarga(ejemplo).necesidad, ejemplo);
     }
 });
+
+test('ritmo vivo: cero esperas obligadas', () => {
+    assert.equal(S.RITMO.vacioMs, 0);
+    assert.ok(S.RITMO.transicionMs <= 600);
+    assert.ok(S.RITMO.typewriterMs <= 20);
+    assert.equal(S.RITMO.respiracionBienvenida, 1);
+    assert.equal(S.RITMO.silencioSegundos, 20);
+});
+
+test('cada estación tiene una mecánica propia y distinta', () => {
+    const gestos = S.ESTACIONES_RITO.map((e) => e.gesto);
+    assert.equal(new Set(gestos).size, 7);
+    assert.deepEqual(gestos, ['contar tu carga', 'tocar el amanecer', 'reunir los koi',
+        'encender faroles', 'estar un momento', 'completar y florecer', 'sellar']);
+});
+
+test('orden sugerido según puerta y necesidad, sin repetir y cerrando en el sello', () => {
+    for (const clave of ['cansada', 'inquieta', 'agradecida', 'contarlo']) {
+        const orden = S.ordenSegunPuerta(clave);
+        assert.equal(orden.length, 7);
+        assert.equal(new Set(orden).size, 7);
+        assert.equal(orden[0], S.puerta(clave).destino);
+        assert.equal(orden[6], 'sello');
+    }
+    assert.equal(S.ordenSegunNecesidad('miedo')[0], 'agua');
+    assert.equal(S.ordenSegunNecesidad('cansancio')[0], 'silencio');
+    assert.equal(S.ordenSegunNecesidad('gratitud')[0], 'fuego');
+    assert.equal(S.ordenSegunNecesidad('inventada').length, 7);
+    assert.notDeepEqual(S.ordenSegunPuerta('cansada'), S.ordenSegunPuerta('agradecida'));
+});
+
+test('micro-eventos y microfrases rotativas', () => {
+    assert.equal(S.microEvento(0).clave, 'luciernaga');
+    assert.equal(S.microEvento(0.99).clave, 'brasa');
+    assert.ok(S.MICRO_EVENTOS.every((e) => e.frase.length > 10));
+    const fecha = new Date(2026, 11, 21);
+    assert.ok(S.MICRO_FRASES.includes(S.microFrase(fecha, 1)));
+    assert.equal(S.microFrase(fecha, 1), S.microFrase(fecha, 1));
+});
+
+test('mecánicas: amanecer, faroles-palabra, koi, memoria y jardín', () => {
+    const frases = S.frasesAmanecer(S.versiculoEstacion('luz'));
+    assert.ok(frases.length >= 3);
+    assert.ok(frases[0].startsWith('Hazme oír'));
+    const palabras = S.palabrasFaroles(S.versiculoEstacion('fuego'));
+    assert.ok(palabras.length >= 4 && palabras.includes('paz'));
+    assert.ok(S.koiReunidos([{ x: 100, y: 100 }, { x: 130, y: 90 }], { x: 110, y: 100 }, 60));
+    assert.ok(!S.koiReunidos([{ x: 0, y: 0 }], { x: 200, y: 200 }, 60));
+    const paso = S.pasoKoi({ x: 0, y: 0 }, { x: 100, y: 0 }, 0.5);
+    assert.equal(paso.x, 50);
+    const ejercicio = S.ejercicioMemoria(S.versiculoEstacion('palabra'));
+    assert.ok(ejercicio.length >= 2);
+    for (const e of ejercicio) {
+        assert.ok(e.opciones.includes(e.respuesta));
+        assert.ok(e.opciones.length >= 2);
+    }
+    assert.deepEqual(S.floresDeReflexion('gracias por tu paz y tu luz'), ['gracias', 'paz', 'luz']);
+    assert.deepEqual(S.floresDeReflexion('sin palabras de luz aquí'), ['luz']);
+    assert.deepEqual(S.floresDeReflexion('xyz'), []);
+});
+
+test('progreso visible de estaciones selladas', () => {
+    assert.deepEqual(S.progresoEstaciones([], 'umbral'),
+        { hechas: 0, total: 7, porcentaje: 0, actual: 'umbral' });
+    const p = S.progresoEstaciones(['luz', 'agua', 'basura'], 'fuego');
+    assert.equal(p.hechas, 2);
+    assert.equal(p.total, 7);
+    assert.ok(p.porcentaje > 25 && p.porcentaje < 35);
+});
